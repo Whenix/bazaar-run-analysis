@@ -38,10 +38,7 @@ function matchesCore(run) {
   return core.card===null ? !run.cores.length : run.cores.includes(core.card);
 }
 function matchesRun(run) {
-  if(!matchesCore(run)) return false;
-  const ids=run.items.map(item=>item[0]);
-  return state.pins.every(id=>ids.includes(id)) &&
-    (!state.query || ids.some(id=>cards[id].name.toLocaleLowerCase().includes(state.query)));
+  return matchesCore(run) && matchesLineup(run,state.query,state.pins);
 }
 function groupStats(group) {
   const counts=new Map();
@@ -85,7 +82,8 @@ function renderRun(run, stats) {
     '<span class="date">'+stamp(run)+'</span>'+day+'<div class="run-tools">'+move+'</div></div>'+
     '<div class="pieces">'+orderedItems(run,stats).map(piece).join('')+'</div>'+
     '<div class="run-skills" role="group" aria-label="本局终盘技能"><button class="run-skill-label" data-run-skills="'+run.id+'" title="放大查看本局技能">'+
-    icon('skills')+'本局技能 <span>'+run.skills.length+'</span></button><div class="run-skill-list">'+skills+'</div></div></article>';
+    icon('skills')+'本局技能 <span>'+(run.skillsKnown===false?'未记录':run.skills.length)+'</span></button><div class="run-skill-list">'+skills+'</div></div>'+
+    (state.editing?'':runActions(run))+'</article>';
 }
 function renderCoreTabs() {
   const options=[{key:'all',name:'全部',card:null},...book.cores];
@@ -110,6 +108,7 @@ function renderGroups() {
   visibleGroups=groups.map(g=>({group:g,stats:groupStats(g),runs:g.runs.map(id=>runsById.get(id)).filter(matchesRun)}))
     .filter(bucket=>bucket.runs.length||state.editing);
   const count=visibleGroups.reduce((sum,b)=>sum+b.runs.length,0);
+  renderInsights();
   $('scope-title').textContent=state.core==='all'?'全部阵容':coreByKey.get(state.core).name;
   $('scope-count').textContent=count+' 局 · '+visibleGroups.filter(b=>b.runs.length).length+' 个 Meta';
   $('pins').hidden=!state.pins.length;
@@ -133,16 +132,17 @@ function renderGroups() {
   }
 }
 function skillThumb(id,count) {
-  const usage=count===undefined?'':count+' / '+book.runs.length+' 局十胜终盘';
+  const usage=count===undefined?'':count+' / '+knownSkillRuns+' 局十胜终盘';
   const label=[cards[id].name,usage].filter(Boolean).join(' · ');
   return '<button class="skill-thumb" data-skill="'+id+'" data-variant="'+usage+'" aria-label="'+esc(label)+'">'+art(id)+
-    (count===undefined?'':'<b>'+count+' / '+book.runs.length+'</b>')+'</button>';
+    (count===undefined?'':'<b>'+count+' / '+knownSkillRuns+'</b>')+'</button>';
 }
+const knownSkillRuns=book.runs.filter(r=>r.skillsKnown!==false).length;
 function visibleSkills() {return book.skills.filter(([id])=>cards[id].name.toLocaleLowerCase().includes(state.skillQuery));}
 function renderSkills() {
   hideLoupe();
   const skills=visibleSkills();
-  $('skill-count').textContent=skills.length+' 种 · '+book.runs.length+' 局';
+  $('skill-count').textContent=skills.length+' 种 · '+knownSkillRuns+' 局有技能快照';
   $('skill-grid').innerHTML=skills.map(([id,n])=>skillThumb(id,n)).join('')||'<div class="empty">没有找到这个技能</div>';
 }
 function setDialog(title, body) {
@@ -153,11 +153,13 @@ function setDialog(title, body) {
 }
 function showSkill(id) {
   const hits=book.runs.filter(r=>r.skills.includes(id));
-  setDialog(cards[id].name,'<div class="skill-detail">'+art(id)+'<p>'+hits.length+' / '+book.runs.length+' 局十胜终盘</p></div><div class="skill-dates">'+hits.map(r=>'<span>'+stamp(r)+'</span>').join('')+'</div>');
+  setDialog(cards[id].name,'<div class="skill-detail">'+art(id)+'<p>'+hits.length+' / '+knownSkillRuns+' 局十胜终盘</p></div><div class="skill-dates">'+hits.map(r=>'<span>'+stamp(r)+'</span>').join('')+'</div>'+
+    '<button class="button" data-pin="'+id+'">'+(state.pins.includes(id)?'取消此技能筛选':'筛选带此技能的阵容')+'</button>');
 }
 function showRunSkills(id) {
   const r=runsById.get(id);
-  setDialog(stamp(r)+' · 本局技能','<div class="skill-grid">'+r.skills.map(id=>skillThumb(id)).join('')+'</div>');
+  setDialog(stamp(r)+' · 本局技能',r.skills.length?'<div class="skill-grid">'+r.skills.map(id=>skillThumb(id)).join('')+'</div>':
+    (r.skillsKnown===false?'缺少本局技能快照。':'本局终战开场没有技能。'));
 }
 function render() {
   const library=state.view==='skills';

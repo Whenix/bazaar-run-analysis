@@ -48,6 +48,19 @@ document.addEventListener('click',async event=>{
     state.core=d.core;state.current=null;writeRoute();render();return;
   }
   if(d.jump) return jumpTo(d.jump);
+  if(d.pin!==undefined) {
+    if($('dialog').open) $('dialog').close();
+    if(state.view!=='items') changeView('items');
+    return toggleItem(Number(d.pin));
+  }
+  if(d.position) return showPosition(runsById.get(d.position));
+  if(d.nearest) return showNearest(runsById.get(d.nearest));
+  if(d.pairA) return showComparison(runsById.get(d.pairA),runsById.get(d.pairB));
+  if(d.compare) {
+    if(compareId && compareId!==d.compare) return showComparison(runsById.get(compareId),runsById.get(d.compare));
+    compareId=compareId?null:d.compare;
+    renderGroups();return;
+  }
   if(d.item!==undefined) return toggleItem(Number(d.item));
   if(d.unpin!==undefined) return toggleItem(Number(d.unpin));
   if(d.skill!==undefined) return showSkill(Number(d.skill));
@@ -71,6 +84,9 @@ document.addEventListener('click',async event=>{
     changeLayout(list=>{list.splice(0,list.length,...next);});$('dialog').close();return;
   }
   switch(el.id) {
+    case 'cancel-compare':compareId=null;renderGroups();return;
+    case 'reset-query':
+      state.core='all';state.pins=[];state.query='';$('item-search').value='';writeRoute();render();return;
     case 'view-items':return changeView('items');
     case 'view-skills':return changeView('skills');
     case 'edit':state.editing=!state.editing;render();return;

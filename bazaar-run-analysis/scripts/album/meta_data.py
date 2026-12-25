@@ -1,6 +1,7 @@
 """Build an offline album from the saved tenth-win openings and local artwork."""
 
 from collections import Counter
+from base64 import urlsafe_b64decode
 from pathlib import Path
 import json
 
@@ -80,6 +81,46 @@ def picture_catalog(root, evidence, ids, cache):
     return cards
 
 
+def board_layout(board):
+    """Return actual [template, tier, enchant, slot, width] entries, never alphabetical positions."""
+    slots = set()
+    result = []
+    for card in board:
+        start, width = card.get("slot"), card.get("size")
+        if type(start) is not int or type(width) is not int or width not in (1, 2, 3) or start < 0 or start + width > 10:
+            return None
+        occupied = range(start, start + width)
+        if not slots.isdisjoint(occupied):
+            return None
+        slots.update(occupied)
+        result.append([card["c"], card["tier"], card["enchant"], start, width])
+    return sorted(result, key=lambda item: item[3])
+
+
+def archived_layout(encoded, day, catalog, items):
+    """An older album may lack slots. Only reuse an archived board if its full lineup matches."""
+    try:
+        payload = json.loads(urlsafe_b64decode(encoded))
+        if payload["v"] != 1 or payload["day"] != day:
+            return None
+        board = [dict(c=catalog[tid], tier=tier.title(), enchant=enchant, slot=slot, size=size)
+                 for tid, tier, _, enchant, slot, size, *_ in payload["items"]]
+        if Counter((c["c"], c["tier"], c["enchant"]) for c in board) == Counter(map(tuple, items)):
+            return board_layout(board)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return None
+
+
+def first_seen(days, final_ids):
+    seen = {}
+    for day in sorted(days, key=lambda d: d["day"]):
+        for idx in [*(c["c"] for c in day["board"]), *(day.get("skills") or [])]:
+            if idx in final_ids:
+                seen.setdefault(idx, day["day"])
+    return seen
+
+
 def build_album(root: Path, evidence, cache: Path):
     catalog = evidence["cards"]
     name_ids = {
@@ -119,7 +160,7 @@ def build_album(root: Path, evidence, cache: Path):
             key=lambda x: (catalog[x[0]]["name"], x[1], x[2]),
         )
         item_ids = {x[0] for x in items}
-        skills = sorted(final["skills"], key=lambda i: catalog[i]["name"])
+        skills = sorted(final.get("skills") or [], key=lambda i: catalog[i]["name"])
         group = next((g for g in groups if set(g["anchors"]) <= item_ids), inbox)
         group["runs"].append(source["id"])
         run_cores = item_ids & pool
@@ -133,6 +174,11 @@ def build_album(root: Path, evidence, cache: Path):
                 id=source["id"],
                 end=source["end"],
                 day=final["day"],
+                hero=source.get("hero"),
+                seconds=final.get("seconds"),
+                layout=board_layout(final["board"]),
+                first=first_seen(source["days"], item_ids | set(skills)),
+                skillsKnown=final.get("skills") is not None,
                 cores=sorted(run_cores),
                 items=items,
                 skills=skills,

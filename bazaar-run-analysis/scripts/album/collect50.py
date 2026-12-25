@@ -590,6 +590,7 @@ def main(as_of=None, output=None):
                         dict(
                             c=idx(c["template_id"]),
                             iid=c["instance_id"],
+                            slot=int(c["socket"].rsplit("_", 1)[1]),
                             size=reader.CARD_SIZE[c["size"]],
                             tier=c["tier"],
                             enchant=c.get("enchant") or "",

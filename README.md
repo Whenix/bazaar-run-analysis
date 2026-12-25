@@ -45,6 +45,25 @@
 
 在「逐日攻防」选择对照范围和对照方，可以看每天的胜率、攻防中位数、与个人胜场的差值和回放缺失原因。「导出 CSV」会保存当前对照结果，方便用 Excel 比较。
 
+## 看一局是怎么输的
+
+打开「路线复盘」里的「对战速览」，勾选「只看败场」，点某一天回到当天路线。玩家战里可以展开对手上阵物品和双方技能，也能看到我方相较前一天的换位、换件、品级和附魔变化。只有连续两天都有可识别的开场记录才比较实物。
+
+回放完整时，页面列出双方的 DPS、每秒防御、整场防御和我方差值。先看「2 秒内最大净失血」定位血量骤降的时间，再回到战斗记录核对技能和出手。净失血按生命条计算，包含沙暴、自伤和生命上限变化，不能直接当成对手造成的伤害。
+
+## 看十胜阵容怎样成型
+
+在「Meta 图册」搜索 `冲锋枪 护盾 -冰锥`，可筛出同时含有前两个关键词、排除冰锥的阵容。加上 `D12` 可以限定第 12 天拿到十胜的对局。
+
+| 想知道什么 | 从哪里看 |
+| --- | --- |
+| 终战的十格如何摆放，哪些牌更早上阵 | 点「站位与成型」。初见日取第一次有记录的玩家战开场，可能晚于拿牌日。 |
+| 同样的核心还有哪些常用搭配 | 先选核心，再展开「查看常见搭配」。点物品或技能可继续缩小范围。 |
+| 哪些十胜局和这一套接近 | 点「找相似」。按非核心物品交并比列出前三局，重复装备逐件计数。 |
+| 两套阵容具体差在哪 | 先选「加入对比」，再点另一局的「与 A 对比」，查看各自独有的牌、共同技能及品级和附魔差异。 |
+
+图册只收录十胜局。搭配比例表示筛选后的十胜终盘里有多少局带了这张牌，不代表选到这张牌后的胜率。
+
 ## 数据和隐私
 
 战绩库、生成的战报和浏览器登录状态留在本机。生成战绩页后，官网评价服务在 `127.0.0.1:47631` 接收页面请求。查询官网评价会访问 BazaarPlusPlus，个人评价可能需要在专用 Chrome 窗口登录。安装器不会注册计划任务。
@@ -55,13 +74,15 @@
 
 [技能入口](bazaar-run-analysis/SKILL.md)列出了各项分析的用法。[归档程序](bazaar-run-analysis/archive/scripts/)负责收录和发布战报，[计算器源码](BazaarCalc/src/)和[测试样例](BazaarCalc/tests/)用于核对模拟结果。独立 HTML 内嵌了脚本和素材，修改源码后需要另行核对打包页面。
 
-在仓库根目录用 PowerShell 运行下面的测试。前两条使用安装器创建的 Python 环境，最后一条需要支持 JSON 模块导入属性的 Node.js。
+在仓库根目录用 PowerShell 运行下面的命令行测试。Python 用安装器创建的环境，Node.js 需支持 JSON 模块导入属性。
 
 ```powershell
 $python = "$HOME\巴扎精通录\.venv\Scripts\python.exe"
 & $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\tests\coach
 & $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\archive\tests -p test_sync_history.py
 node --test .\BazaarCalc\tests\skills.test.mjs
+node --test .\bazaar-run-analysis\archive\tests\duel.test.mjs .\bazaar-run-analysis\tests\album\analysis.test.mjs
+& $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\tests\album -p test_analysis.py
 ```
 
 以下测试用安装时下载的无头 Chromium 在断网环境中打开本地页面，使用虚构战绩和示例阵容。

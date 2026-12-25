@@ -44,9 +44,15 @@
     <nav id="index-list" aria-label="定位或拖入 Meta"></nav></aside>
    <div class="workspace">
     <div class="scope"><div class="scope-title"><h2 id="scope-title">全部阵容</h2><span id="scope-count"></span></div>
-     <label class="search"><svg><use href="#i-search"/></svg><input id="item-search" type="search" placeholder="找道具" aria-label="按道具名筛选阵容"></label>
+     <label class="search"><svg><use href="#i-search"/></svg><input id="item-search" type="search" placeholder="物品、技能、附魔或 D12" aria-label="按道具名筛选阵容" aria-describedby="query-help"></label>
     </div>
+    <div class="query-help"><span id="query-help">空格表示同时持有，减号排除。例如「冲锋枪 护盾 -冰锥」。D12 表示第 12 天拿到十胜。</span><button id="reset-query" hidden>清空筛选</button></div>
     <div id="pins" class="pins" hidden></div>
+    <details id="patterns"><summary>查看常见搭配 <small id="pattern-count"></small></summary>
+     <p>按当前筛选的十胜终盘统计，每种牌每局只计一次。初见是有记录的首次上阵日中位数。技能只统计有技能快照的对局。点击可加入筛选。</p>
+     <div id="pattern-list"></div>
+    </details>
+    <div id="compare-tray" role="status" hidden></div>
     <div class="mobile-index"><select id="jump" aria-label="跳到 Meta"></select><button class="icon-btn" data-new aria-label="新建 Meta"><svg><use href="#i-plus"/></svg></button></div>
     <div id="groups"></div>
    </div>

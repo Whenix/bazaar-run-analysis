@@ -8,7 +8,7 @@ from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from bazaar_paths import ROOT
-from meta_data import build_album
+from meta_data import archived_layout, build_album
 
 ASSETS = Path(__file__).resolve().parents[2] / "assets/album"
 WORK = ROOT / "数据/工作文件/最近50个十胜组合"
@@ -20,12 +20,15 @@ def render_html(data_path=DATA, *, boards=None):
     evidence = json.loads(Path(data_path).read_text("utf-8"))
     album = build_album(ROOT, evidence, WORK / "卡图网络缓存.json")
     if boards:
+        catalog = {c["id"]: i for i, c in enumerate(evidence["cards"])}
         for run in album["runs"]:
             run["opening"] = boards(ROOT, run["id"]).get(str(run["day"]))
+            if run["layout"] is None and run["opening"]:
+                run["layout"] = archived_layout(run["opening"], run["day"], catalog, run["items"])
     data = json.dumps(album, ensure_ascii=False, separators=(",", ":")).replace(
         "<", "\\u003c"
     )
-    scripts = ("meta.js", "meta_organize.js", "meta_export.js", "meta_events.js")
+    scripts = ("meta.js", "meta_analysis.js", "meta_organize.js", "meta_export.js", "meta_events.js")
     js = "\n".join((ASSETS / name).read_text("utf-8") for name in scripts)
     html = (ASSETS / "meta.html").read_text("utf-8")
     html = html.replace("__ALBUM_CSS__", (ASSETS / "meta.css").read_text("utf-8"))

@@ -32,7 +32,7 @@ async function albumPng() {
   });
   const height=(library?top+Math.ceil(count/skillCols)*skillRow:bottom)+margin;
   const title=library?'通用技能':(state.core==='all'?'十胜阵容图册':coreByKey.get(state.core).name+' · 阵容图册');
-  const subtitle=library?book.runs.length+' 局十胜终盘　/　'+count+' 种技能':
+  const subtitle=library?knownSkillRuns+' 局有技能快照　/　'+count+' 种技能':
     count+' 局　/　'+sections.length+' 个 Meta'+(state.pins.length?'　/　'+state.pins.map(id=>cards[id].name).join(' · '):'')+
     (state.query?'　/　'+state.query:'');
   const needed=new Set(library?skills.map(([id])=>id):sections.flatMap(b=>b.runs.flatMap(r=>[...r.items.map(item=>item[0]),...r.skills])));
@@ -57,7 +57,7 @@ async function albumPng() {
     skills.forEach(([id,n],i)=>{
       const x=margin+(i%skillCols)*sw, yy=top+Math.floor(i/skillCols)*skillRow;
       rect(x,yy,sw-6,skillRow-6,9,'#fffefa');pic(id,x+(sw-66)/2,yy+4,60,30);
-      ctx.textAlign='center';line(n+' / '+book.runs.length,x+(sw-6)/2,yy+75,12,'#6a5875');ctx.textAlign='left';
+      ctx.textAlign='center';line(n+' / '+knownSkillRuns,x+(sw-6)/2,yy+75,12,'#6a5875');ctx.textAlign='left';
     });
   } else {
     for(const {section,headingY,tiles} of blocks) {
@@ -86,7 +86,7 @@ async function albumPng() {
           }
         });
         rect(x+12,yy+107,cell-24,1,0,'#e5dfe6');
-        line('本局技能  '+r.skills.length,x+12,yy+129,15,'#6e5379',600);
+        line('本局技能  '+(r.skillsKnown===false?'未记录':r.skills.length),x+12,yy+129,15,'#6e5379',600);
         r.skills.forEach((id,index)=>{
           const xx=x+12+(index%skillsPerRow)*skillPitch, py=yy+skillTop+Math.floor(index/skillsPerRow)*skillPitch;
           rect(xx,py,skillSize,skillSize,skillSize/2,'#bbafc0');
