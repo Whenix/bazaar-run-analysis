@@ -10,7 +10,9 @@
 <section id="previous" hidden><h2>已收录的单局点评</h2><a id="commentary"></a></section>
 </main><script type="application/json" id="coach-data">__COACH_DATA__</script><script>
 const data=JSON.parse(document.getElementById('coach-data').textContent), $=id=>document.getElementById(id);
-$('local-run').textContent='本机最近结算：'+data.ended+' · '+data.wins+' 胜';$('target').value=data.id;
+const selectedRun=new URLSearchParams(location.search).get('run')||data.id;
+$('local-run').textContent=selectedRun===data.id?'本机最近结算：'+data.ended+' · '+data.wins+' 胜':'已填入路线复盘选中的局号。';
+$('target').value=selectedRun;
 function officialLink(){
   const q=$('target').value.trim(), id=/^[0-9a-f-]{36}$/i.test(q)?q:/^https:\/\/bazaarplusplus\.com\/records\/([a-z0-9_:-]+)(?:[/?#]|$)/i.exec(q)?.[1];
   $('official').hidden=!id;if(id)$('official').href='https://bazaarplusplus.com/api/runs/'+encodeURIComponent(id)+'/review';
@@ -29,7 +31,7 @@ function show(result){
   }
   $('last').hidden=false;$('empty').hidden=true;
 }
-if(data.result)show(data.result);
+if(data.result && (!new URLSearchParams(location.search).has('run') || data.result.source?.endsWith('/records/'+encodeURIComponent(selectedRun))))show(data.result);
 async function requestReview(review,login=false){
   const target=$('target').value.trim();if(!target){$('target').reportValidity();return;}
   $('fetch').disabled=true;$('upload').disabled=true;$('login').hidden=true;$('review-status').textContent=login?'在专用窗口登录后，关闭该窗口即可继续抓取。':'正在读取评价…';

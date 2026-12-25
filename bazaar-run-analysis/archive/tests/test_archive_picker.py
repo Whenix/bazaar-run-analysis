@@ -43,8 +43,9 @@ class ArchivePicker(unittest.TestCase):
             path = root / "对局.html"
             with patch.object(report, "OUTPUT_ROOT", root):
                 report.write_html(first, path)
-            with pw.chromium.launch(channel="msedge") as browser:
+            with pw.chromium.launch() as browser:
                 page = browser.new_page(viewport=dict(width=390, height=844), offline=True)
+                page.set_default_timeout(5000)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(path.as_uri())
@@ -53,7 +54,13 @@ class ArchivePicker(unittest.TestCase):
                 self.assertEqual(selector.locator("optgroup").count(), 2)
                 self.assertEqual(page.locator("#review-advice").count(), 0)
                 self.assertIn("收入未记录", page.locator("#grand").inner_text())
-                selector.select_option("second")
+                search = page.locator("#archive-search")
+                search.fill("0胜")
+                self.assertTrue(selector.is_disabled())
+                search.fill("杜利 9胜 sec")
+                self.assertEqual(selector.locator("optgroup option").count(), 1)
+                self.assertEqual(page.locator("#archive-count").inner_text(), "1 / 3")
+                search.press("Enter")
                 page.get_by_role("heading", name="第二局", exact=True).wait_for()
                 self.assertEqual(selector.input_value(), "second")
                 self.assertIn("?run=second", page.url)

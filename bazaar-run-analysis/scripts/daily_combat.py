@@ -1,6 +1,6 @@
 """Daily PvP benchmarks from settled runs and the two sides of their replays."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import ExitStack
 from hashlib import sha256
 import json
@@ -145,16 +145,19 @@ def collect(history, state, *, run_id=None, update_cache=True):
                 WHERE hero='Dooley' AND started_ms>=? AND wins BETWEEN 0 AND 10
                 ORDER BY ended_ms DESC,run_id""", (SINCE_MS,))
         for rid, end, wins, final in _window([r for r in rows if r[0] in sources], run_id):
-            fights = {}
+            fights, issues = {}, {}
             for path, db in sources[rid]:
                 web = None
                 for day, bid, result, hero, *snapshots in db.execute(BATTLES, (rid,)):
-                    if (day in fights or not day or not bid or Path(bid).name != bid
-                            or result not in ('win', 'loss')):
+                    if day in fights or not day:
+                        continue
+                    if not bid or Path(bid).name != bid or result not in ('win', 'loss'):
+                        issues.setdefault(day, '战斗编号或胜负不完整')
                         continue
                     try:
                         if path == WEB_BPP:
                             if Path(rid).name != rid:
+                                issues.setdefault(day, '局号无效')
                                 continue
                             file = path.parent / (rid + '.msgpack.gz')
                         else:
@@ -171,15 +174,21 @@ def collect(history, state, *, run_id=None, update_cache=True):
                             else:
                                 replay = read_replay(file)
                                 if replay['BattleId'] != bid:
+                                    issues[day] = '回放与战斗编号不符'
                                     continue
                                 message = replay['CombatMessageBytes']
                             sample = measure(decode_combat(message), result, snapshots)
                         cache[key] = sample
                         fights[day] = dict(sample, battle_id=bid, opponent=hero)
-                    except REPLAY_ERRORS + (AttributeError, OverflowError):
-                        continue
+                    except FileNotFoundError:
+                        issues.setdefault(day, '缺少回放文件')
+                    except REPLAY_ERRORS + (AttributeError, OverflowError) as error:
+                        message = str(error)
+                        issues[day] = message if message in ('缺少开场快照', '回放胜负或时长不符') else '回放读取失败'
+            last = final or max([*fights, *issues], default=0)
+            missing = {day: issues.get(day, '没有战斗记录') for day in range(1, last + 1) if day not in fights}
             runs.append(dict(run_id=rid, ended=local_time(end)[:16].replace('T', ' '), wins=wins,
-                             final=final or max(fights, default=0), fights=fights))
+                             final=last, fights=fights, missing_reasons=missing))
     if update_cache and cache != cached and (run_id is None or cache.keys() - cached.keys()):
         _write(cache_path, json.dumps(cache, allow_nan=False, separators=(',', ':')).encode())
     return runs
@@ -199,9 +208,12 @@ def summarize(runs):
         won = [f['me'] for f in fights if f['win']]
         lost = [f for f in fights if not f['win']]
         opponents = [f['foe'] for f in lost]
-        rows[day] = dict(w=len(won), l=len(lost), win=_medians(won), foe=_medians(opponents),
+        rows[day] = dict(w=len(won), l=len(lost), win_rate=100 * len(won) / len(fights),
+                         win=_medians(won), foe=_medians(opponents),
                          winner=_medians(won + opponents), loss=_medians([f['me'] for f in lost]))
+    missing = Counter(reason for r in runs for reason in r.get('missing_reasons', {}).values())
     return dict(n=len(runs), expected=sum(r['final'] for r in runs),
+                missing_reasons=dict(missing),
                 wins=sum(d['w'] for d in rows.values()), losses=sum(d['l'] for d in rows.values()),
                 estimated=sum(f['estimated'] for group in days.values() for f in group), days=rows)
 
@@ -227,7 +239,11 @@ def review(runs):
     fights = {}
     for day, fight in current['fights'].items():
         winners = [f['me' if f['win'] else 'foe'] for r in prior if (f := r['fights'].get(day))]
-        fights[day] = dict(fight, me_pct=_percentiles(fight['me'], winners),
+        baseline = _medians(winners)
+        fights[day] = dict(fight, prior_count=len(winners), winner_median=baseline,
+                           me_delta=[v - base for v, base in zip(fight['me'], baseline)] if baseline else None,
+                           foe_delta=[v - base for v, base in zip(fight['foe'], baseline)] if baseline else None,
+                           me_pct=_percentiles(fight['me'], winners),
                            foe_pct=_percentiles(fight['foe'], winners))
     missing = sorted(set(range(1, current['final'] + 1)) - fights.keys())
     return dict(run=dict(current, fights=fights, missing=missing), prior=summarize(prior))

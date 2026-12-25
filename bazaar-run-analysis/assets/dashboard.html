@@ -21,13 +21,20 @@ async function openDashboard(){
   const reviewed=Object.keys(panels.reviews).reverse();
   const run=requested || reviewed[0];
   const review=active==='reviews' && Object.hasOwn(panels.reviews,run);
+  const missing=active==='reviews' && requested && !review;
   const name=review?panels.reviews[run]:query.get('topic');
   const topic=active==='topic' && Object.hasOwn(panels.topics,name);
-  const section=review?'reviews':topic?'topic':(['route','daily','coach','meta'].includes(active)?active:'route');
-  const encoded=review||topic?panels.topics[name]:panels[section];
-  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  let markup=await new Response(stream).text();
+  const section=review||missing?'reviews':topic?'topic':(['route','daily','coach','meta'].includes(active)?active:'route');
+  const selected=review?run:requested || (topic?reviewed.find(id=>panels.reviews[id]===name):null);
+  let markup;
+  if(missing){
+    markup='<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>复盘建议</title></head><body><p style="text-align:center;margin:48px 12px">这局还没有复盘建议。可以回到路线复盘，或选择其他已复盘的对局。</p></body></html>';
+  }else{
+    const encoded=review||topic?panels.topics[name]:panels[section];
+    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    markup=await new Response(stream).text();
+  }
   if(!/<\/head>/i.test(markup) || !/<body(?:\s[^>]*)?>/i.test(markup)){
     markup='<!doctype html>'+new DOMParser().parseFromString(markup,'text/html').documentElement.outerHTML;
   }
@@ -37,11 +44,8 @@ async function openDashboard(){
   for(const [key,label] of [['route','路线复盘'],['daily','逐日攻防'],['reviews','复盘建议'],['coach','抓取分析'],['meta','Meta 图册']]){
     if(key==='reviews' && !reviewed.length)continue;
     const a=document.createElement('a');a.href='?view='+key;a.textContent=label;
-    if(key==='route' && review)a.href+='&run='+encodeURIComponent(run);
-    if(key==='reviews'){
-      const match=topic?reviewed.find(id=>panels.reviews[id]===name):requested || (section==='route'?panels.current:null);
-      if(reviewed.includes(match))a.href+='&run='+encodeURIComponent(match);
-    }
+    const context=selected || (key==='reviews' && section==='route'?panels.current:null);
+    if(context)a.href+='&run='+encodeURIComponent(context);
     if(section===key)a.setAttribute('aria-current','page');links.append(a);
   }
   if(Object.keys(panels.topics).length){
@@ -50,13 +54,18 @@ async function openDashboard(){
     for(const title of Object.keys(panels.topics)){
       const opt=new Option(title,title);if(topic && title===name)opt.setAttribute('selected','');menu.add(opt);
     }
-    menu.setAttribute('onchange',"location.search=new URLSearchParams({view:'topic',topic:this.value}).toString()");
+    if(selected)menu.dataset.run=selected;
+    menu.setAttribute('onchange',"const q=new URLSearchParams({view:'topic',topic:this.value});if(this.dataset.run)q.set('run',this.dataset.run);location.search=q");
     nav.append(menu);
   }
   let picker='';
-  if(review && reviewed.length>1){
+  if(missing || (review && reviewed.length>1)){
     const label=document.createElement('label');label.id='hub-reviews';label.textContent='已复盘对局';
     const select=document.createElement('select');
+    if(missing){
+      const prompt=new Option('选择已复盘的对局','',true,true);
+      prompt.disabled=true;select.add(prompt);
+    }
     for(const id of reviewed)select.add(new Option(panels.reviews[id],id,id===run,id===run));
     select.setAttribute('onchange',"location.search=new URLSearchParams({view:'reviews',run:this.value}).toString()");
     label.append(select);picker=label.outerHTML;

@@ -15,6 +15,14 @@ button[aria-pressed=true]{color:white;background:#285b49;border-color:#285b49}
 button:hover,select:hover{border-color:#285b49}
 button:focus-visible,select:focus-visible{outline:3px solid #bd7c27;outline-offset:2px}
 #side{display:flex;gap:5px;flex-wrap:wrap}
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.actions label{cursor:pointer;font-size:14px}
+.actions input{accent-color:var(--green)}
+#export{font-size:14px;padding:6px 12px}
+#export:disabled{cursor:default;opacity:.55}
+.rate,.delta{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.delta[data-sign=up]{color:#006553}.delta[data-sign=down]{color:#a24720}
+#missing{margin-top:8px;font-size:13px;color:#8b4d16}
 #counts{margin:8px 0 10px;display:block;font-size:13px;color:var(--muted)}
 .sheet{background:#fffefa;border-radius:9px;border:1px solid #c6d2c8;overflow:clip}
 table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%;text-align:right;table-layout:fixed}
@@ -37,6 +45,7 @@ tbody tr:hover{background:#fbefcf}
 .notes{margin-top:12px}details{margin-top:8px}summary{cursor:pointer;color:var(--ink);font-weight:bold}details p{margin-top:6px}
 @media(max-width:900px){main{padding:16px 12px 32px}th,td{padding:6px}select,button{font-size:14px;padding:7px 10px}}
 @media(max-width:690px){
+.rate,.delta{font-size:10px}.actions{width:100%;justify-content:space-between}
 main{padding:15px 8px 25px}h1{font-size:24px}#highlight{font-size:14px;margin:10px 0;padding:8px 10px}
 #side{width:100%;gap:3px}button{flex:1;padding:7px 0;font-size:13px}select{width:100%}
 table,thead,tbody{display:block}tr{display:grid;grid-template-columns:12% 21% 21% 23% 23%;align-items:stretch}
@@ -58,14 +67,16 @@ thead th:first-child{width:auto}thead th:nth-child(2){border:0}
 <div id="side" role="group" aria-label="对照方">
 <button data-mode="winner" aria-pressed="true">全部胜方</button><button data-mode="win" aria-pressed="false">我赢时</button>
 <button data-mode="foe" aria-pressed="false">赢我的对手</button><button data-mode="loss" aria-pressed="false">我输时</button>
-</div></div>
+</div>
+<div class="actions"><label><input type="checkbox" id="delta" checked> 显示与参考的差值</label><button id="export" type="button">导出 CSV</button></div></div>
 <p aria-live="polite" id="counts"></p>
 <div class="sheet"><table aria-label="各游戏日的实战中位数">
 <thead><tr><th rowspan="2" scope="col">游戏日</th><th colspan="4" scope="colgroup" id="base"></th><th colspan="4" scope="colgroup" id="compare"></th></tr>
 <tr><th>场数</th><th>DPS</th><th>防御/秒</th><th>整场防御</th><th>场数</th><th>DPS</th><th>防御/秒</th><th>整场防御</th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
-<p class="notes">各列分别取中位数。<span class="low">*</span> 表示不足 5 场，空缺表示没有可用样本。高爆发和高防御都能赢，两项不必同时达标。</p>
+<p class="notes">天数下方是对照组中我的胜率，按可用回放计算。差值为对照值减去参考值，各列分别取中位数。<span class="low">*</span> 表示不足 5 场，空缺表示没有可用样本。</p>
+<p id="missing" role="status" hidden></p>
 <details><summary>怎么计算伤害和防御</summary>
 <p>只统计本版本杜利排位已结算局的玩家战，按上海时间选局。同一局同一天只计一次。胜方取该场赢家，我赢时取我方，输时取对手。只有实际打到当天的对局才会计入。</p>
 <p>DPS 按每场直伤、灼烧和剧毒的结算伤害合计除以战斗秒数，含护盾挡下的伤害和致命一击的过量伤害，排除沙暴和可识别的自伤。两边同时叠火毒时按剩余层数比例分摊，同帧新增按施加次数分摊。来源不明的火毒按对方施加估算。</p>
@@ -82,14 +93,21 @@ const keys={recent:data.date.slice(5).replace('-','月')+'日未十胜',defeats:
 for(const [key,label] of Object.entries(keys)){
   if(data[key].n)scope.add(new Option(label+' · '+data[key].n+' 局',key));
 }
+if(!scope.options.length){scope.add(new Option('暂无杜利排位','total'));scope.disabled=true;}
 get('stamp').textContent='杜利排位 · 最近结算 '+(data.ended||'暂无');
 get('base').textContent='取胜参考 · 近 '+total.n+' 局我赢时';
 const maximum=[0,1].map(i=>Math.max(1,...Object.values(total.days).map(r=>r.win?.[i]||0)));
-function cells(n,values,primary){
+function cells(n,values,primary,baseline){
   const mark=n>0&&n<5?'<span class="low">*</span>':'';
   return '<td>'+n+mark+'</td>'+[0,1,2].map(i=>{
     const bar=primary&&values&&i<2?' style="--bar:'+values[i]/maximum[i]*100+'%"':'';
-    return '<td'+bar+'>'+(values?fmt(values[i]):'·')+'</td>';
+    let detail='';
+    if(get('delta').checked && values && baseline){
+      const gap=Math.round((values[i]-baseline[i])*10)/10;
+      const sign=gap>0?'up':gap<0?'down':'same';
+      detail='<small class="delta" data-sign="'+sign+'">'+(gap>0?'+':'')+gap.toLocaleString('zh-CN')+'</small>';
+    }
+    return '<td'+bar+'>'+(values?fmt(values[i]):'·')+detail+'</td>';
   }).join('');
 }
 function render(){
@@ -98,7 +116,7 @@ function render(){
   get('compare').textContent=(keys[scope.value]||'对照')+' · '+selected.textContent;
   get('counts').textContent='参考取近 '+total.n+' 局的 '+total.wins+' 场个人胜场。对照组共 '+subset.wins+' 胜 '+subset.losses+' 负，当前显示「'+selected.textContent+'」。';
   const peak=Object.entries(subset.days).filter(([,d])=>d.l).sort((a,b)=>b[1].l-a[1].l||a[1].w-b[1].w)[0];
-  let message='按游戏日查看取胜时的 DPS、每秒防御和整场防御。';
+  let message=subset.wins+subset.losses?'按游戏日查看取胜时的 DPS、每秒防御和整场防御。':'暂无可用回放。请确认已记录杜利排位结算和开场快照，再更新战绩。';
   if(peak){
     const [day,r]=peak;
     message='第 '+day+' 天打了 '+(r.w+r.l)+' 场，输了 '+r.l+' 场。输时中位数是 '+fmt(r.loss[0])+' DPS、每秒防御 '+fmt(r.loss[1])+'。';
@@ -106,15 +124,37 @@ function render(){
     if(ref)message+='近 '+total.n+' 局赢下这一天时，中位数是 '+fmt(ref[0])+' DPS、每秒防御 '+fmt(ref[1])+'。';
   }
   get('highlight').textContent=message;
-  get('rows').innerHTML=Array.from({length:Math.max(0,...Object.keys(total.days).map(Number))},(_,i)=>{
+  const gaps=Object.entries(subset.missing_reasons||{});
+  get('missing').hidden=!gaps.length;
+  get('missing').textContent='对照组未计入的场次 · '+gaps.map(([why,n])=>why+' '+n+' 场').join('，');
+  const days=Array.from({length:Math.max(0,...Object.keys(total.days).map(Number))},(_,i)=>{
     const d=i+1,a=total.days[d],b=subset.days[d];
     const n=!b?0:mode==='winner'?b.w+b.l:mode==='win'?b.w:b.l;
-    return '<tr><th scope="row">'+d+'</th>'+cells(a?.w||0,a?.win,true)+cells(n,b?.[mode],false)+'</tr>';
+    return {d,a,b,n,values:b?.[mode]};
+  });
+  get('rows').innerHTML=days.map(({d,a,b,n,values})=>{
+    const rate=b?'<small class="rate" title="'+b.w+' 胜 '+b.l+' 负">'+fmt(b.win_rate)+'%</small>':'';
+    return '<tr><th scope="row">'+d+rate+'</th>'+cells(a?.w||0,a?.win,true)+cells(n,values,false,a?.win)+'</tr>';
   }).join('');
+  get('export').disabled=!days.length;
+  get('export').onclick=()=>{
+    const labels=['DPS','每秒防御','整场防御'];
+    const csv=[['游戏日','对照范围','对照方','我的胜场','我的负场','我的胜率','参考场数',...labels.map(x=>'参考'+x),'对照场数',...labels.map(x=>'对照'+x),...labels.map(x=>x+'差值')]];
+    const numbers=v=>labels.map((_,i)=>v?v[i].toFixed(2):'');
+    for(const {d,a,b,n,values} of days){
+      const diff=values&&a?.win?values.map((x,i)=>x-a.win[i]):null;
+      csv.push([d,scope.selectedOptions[0].textContent,selected.textContent,b?.w||0,b?.l||0,b?b.win_rate.toFixed(1)+'%':'',a?.w||0,...numbers(a?.win),n,...numbers(values),...numbers(diff)]);
+    }
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob(['\uFEFF'+csv.map(row=>row.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    link.download='逐日攻防-'+keys[scope.value]+'-'+selected.textContent+'.csv';
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
   function count(group){return (group.wins+group.losses)+' / '+group.expected+' 场可用，其中 '+group.estimated+' 场涉及火毒归属估算'}
   get('coverage').textContent='近 '+total.n+' 局共 '+count(total)+'。对照组共 '+count(subset)+'。缺回放、开场快照不全或胜负不一致的场次跳过，实战零值照计。每次收录后重新计算，已打开的页面刷新即可看到。';
 }
 scope.addEventListener('change',render);
+get('delta').addEventListener('change',render);
 for(const button of get('side').querySelectorAll('button'))button.onclick=()=>{
   for(const b of get('side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
   render();

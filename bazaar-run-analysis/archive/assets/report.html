@@ -78,9 +78,10 @@ main{padding-bottom:60px}section.day,.grand,.lane{scroll-margin-top:calc(var(--s
   #item-origins .acquired{min-width:0}
 }
 .sale-notes small{display:block;margin-top:3px;font-size:12px}.income-line .source-link,.sale-notes .source-link{font-size:inherit}.income-line small{margin-top:2px}
-.archive-picker{display:grid;gap:4px;margin-inline-start:auto;min-width:0;color:#e1e7dc;font-size:12px}
-.archive-picker select{max-width:100%;min-width:0;padding:6px 8px;border:1px solid #94a999;border-radius:5px;background:#fffef9;color:var(--ink);font-family:inherit;font-size:14px;line-height:1.3;cursor:pointer}
-.archive-picker select:focus-visible{outline:3px solid #d8bd77;outline-offset:2px}
+.archive-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 10px;margin-inline-start:auto;min-width:0;width:min(410px,43%);color:#e1e7dc;font-size:12px}
+.archive-picker select,.archive-picker input{width:100%;min-width:0;padding:6px 8px;border:1px solid #94a999;border-radius:5px;background:#fffef9;color:var(--ink);font-family:inherit;font-size:14px;line-height:1.3}
+.archive-picker select{grid-column:1/-1;cursor:pointer}
+.archive-picker :focus-visible{outline:3px solid #d8bd77;outline-offset:2px}
 .archive-picker:not([hidden]) + .meta{margin-inline-start:0}
 .mast .meta a{display:block;color:inherit;text-underline-offset:2px}
 .mast .meta:has(a){flex-wrap:wrap}
@@ -91,8 +92,7 @@ main{padding-bottom:60px}section.day,.grand,.lane{scroll-margin-top:calc(var(--s
 .settlement img{display:block;max-width:100%;height:auto;margin:auto}
 @media(max-width:850px){
   .mast .wrap{flex-wrap:wrap}
-  .archive-picker{order:3;flex:1 0 100%;display:flex;align-items:center;gap:9px;margin:0}
-  .archive-picker select{flex:1;max-width:30em}
+  .archive-picker{order:3;flex:1 0 100%;margin:0}
   .archive-picker:not([hidden]) + .meta{margin-inline-start:auto}
 }
 #review-advice{scroll-margin-top:calc(var(--sticky) + 8px);margin:18px 0 0;border-left:4px solid var(--green)}
@@ -118,7 +118,10 @@ main{padding-bottom:60px}section.day,.grand,.lane{scroll-margin-top:calc(var(--s
 <header class="mast"><div class="wrap">
 <svg class="mark" aria-hidden="true" viewBox="0 0 72 72" fill="none"><rect x="2" y="2" width="68" height="68" rx="15" stroke="#b4c5a7"/><g stroke="#d8bd77" stroke-width="2.4"><path d="M19 18h34M19 53h34M36 18v10l-17 9v16"/><path d="M36 28l17 9v16" opacity=".44"/></g><g fill="#e4c77b" stroke="#163d32" stroke-width="2"><circle cx="19" cy="18" r="4"/><circle cx="36" cy="18" r="5"/><circle cx="53" cy="18" r="4"/><circle cx="19" cy="53" r="5"/><circle cx="36" cy="53" r="4"/><circle cx="53" cy="53" r="4"/></g></svg>
 <div><small>大巴扎 · 单局复盘</small><h1 id="title"></h1></div>
-<label class="archive-picker" hidden><span>对局收录</span><select id="archive-run"></select></label>
+<div class="archive-picker" hidden>
+<label for="archive-run">对局收录 <span id="archive-count" aria-live="polite"></span></label>
+<input type="search" id="archive-search" aria-label="筛选对局" placeholder="英雄、核心、日期、胜场或局号">
+<select id="archive-run" aria-label="对局收录"></select></div>
 <div class="meta" id="meta"></div></div></header>
 <div class="controls"><nav class="wrap" aria-label="复盘导航"><div class="days"></div><button type="button" id="try-days" hidden aria-pressed="false" title="开启后，点天数直接在新标签页试摆。再点一次恢复路线跳转。">点天数试摆</button></nav></div>
 <main class="wrap"><p class="archive-status" role="status" hidden></p><section id="comparison" aria-label="同核心历史对照"></section><div id="route"></div></main>
