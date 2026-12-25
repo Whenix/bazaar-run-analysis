@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -51,6 +52,17 @@ class LocalArt(unittest.TestCase):
             for record in art.values():
                 self.assertEqual(len(b64decode(record["ref"])), 192)
                 self.assertEqual(b64decode(record["webp"])[8:12], b"WEBP")
+            stamp = page.stat().st_mtime_ns
+            with patch("build_art.picture", side_effect=AssertionError("unchanged image decoded")):
+                index.write_text('{"cards":{"card":"one.webp","skill":"one.webp"}}')
+                build(root, catalog)
+            self.assertEqual(page.stat().st_mtime_ns, stamp)
+            Image.new("RGB", (16, 16), "green").save(catalog / "two.webp")
+            index.write_text('{"cards":{"card":"one.webp","skill":"two.webp"}}')
+            build(root, catalog)
+            changed = json.loads(split_page(page.read_bytes())[1])
+            self.assertEqual(changed["card"], art["card"])
+            self.assertNotEqual(changed["skill"]["ref"], art["skill"]["ref"])
             index.write_text('{"cards":{"card":"missing.webp","extra":"one.webp"}}')
             build(root, catalog)
             refreshed = json.loads(split_page(page.read_bytes())[1])
