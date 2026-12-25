@@ -15,11 +15,34 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from history import SCHEMA, SINCE_MS, _compare
 from income import _read_receipts, load_income
-from route import _add_bpp_fights, _companion_fights, _stamp, load_route
+from route import _add_bpp_fights, _companion_fights, _health_drop, _opening_cards, _stamp, load_route
 from bpp_choices import msgpack
 
 
 class ArchiveSources(unittest.TestCase):
+    def test_peak_loss_uses_two_seconds_excludes_overkill_and_counts_healing(self):
+        frames = [((), None, None, None)] * 82
+        for tick, before, after in [(0, 300, 230), (5, 230, 250), (40, 250, 170), (81, 170, 110)]:
+            frames[tick] = ((), (False, [], {10: (10, before, after)}), None, None)
+        self.assertEqual(_health_drop(frames, 0), dict(start=0, end=2, before=300, after=170, loss=130))
+        self.assertIsNone(_health_drop(frames, 1))
+        frames[81] = ((), (False, [], {10: (10, 170, -500)}), None, None)
+        self.assertEqual(_health_drop(frames, 0)["loss"], 170)
+
+    def test_opponent_hand_skills_missing_and_empty_are_distinct(self):
+        skill = dict(type="Skill", template_id="a", tier="Gold")
+        item = dict(type="Item", template_id="b", instance_id="1", size="Medium", socket="Socket_3", enchant="Icy")
+        row = dict(hand=json.dumps(dict(status="Captured", items=[item])),
+                   skills=json.dumps(dict(status="Captured", items=[skill])),
+                   empty='{"status":"CapturedEmpty"}', missing='{"status":"Unavailable"}')
+        self.assertEqual(_opening_cards(row, "hand", {})[0]["slot"], 3)
+        self.assertEqual(_opening_cards(row, "hand", {})[0]["enchant"], "Icy")
+        self.assertEqual(_opening_cards(row, "skills", {"a": {"name": "测试"}}, skills=True),
+                         [dict(tid="a", tier="Gold", name="测试")])
+        self.assertEqual(_opening_cards(row, "empty", {}), [])
+        self.assertIsNone(_opening_cards(row, "missing", {}))
+        self.assertIsNone(_opening_cards(row, "unknown", {}))
+
     def test_local_replay_fills_only_unrecorded_stash(self):
         card = dict(InstanceId="a", TemplateId="tool", Type="Item", Section="Stash",
                     Socket="Socket_7", Size="Medium", Tier="Gold", Name="Tool")
@@ -52,6 +75,10 @@ class ArchiveSources(unittest.TestCase):
         ])
         self.assertEqual([fights[d][0]["stash"] for d in range(2, 6)], [[], None, None, []])
         self.assertEqual(fights[1][0]["damage"], 24)
+        self.assertEqual(fights[1][0]["duel"]["me"][0], 24)
+        self.assertEqual(fights[1][0]["duel"]["foe"], [0, 0, 0])
+        self.assertEqual(fights[1][0]["opponent_items"], [])
+        self.assertNotIn("duel", fights[4][0])
         self.assertNotIn("damage", fights[2][0])
         self.assertNotIn("damage", fights[4][0])
 

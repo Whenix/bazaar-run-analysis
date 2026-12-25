@@ -108,7 +108,8 @@ def _retain_recorded(previous, data):
                         if i >= len(now[slot]):
                             now[slot].append(fight)
                         else:
-                            for field_name in ("items", "stash", "result", "duration_s", "damage", "estimated"):
+                            for field_name in ("items", "stash", "result", "duration_s", "damage", "estimated",
+                                               "opponent", "opponent_items", "skills", "opponent_skills", "duel"):
                                 if now[slot][i].get(field_name) is None and fight.get(field_name) is not None:
                                     now[slot][i][field_name] = fight[field_name]
             day[field] = [r for slot in sorted(now) for r in now[slot]]

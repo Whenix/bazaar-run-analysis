@@ -1,0 +1,23 @@
+#duel-overview{margin:16px 0;scroll-margin-top:calc(var(--sticky) + 8px)}
+#duel-overview .subhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px;padding:10px 14px;font-size:14px}
+#duel-overview h2{font-size:17px;margin:0}
+#duel-overview label{margin-left:auto;cursor:pointer;font-size:13px}
+#duel-overview input{accent-color:#216354;vertical-align:middle}
+.duel-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:7px;padding:10px}
+.duel-days a{display:grid;gap:3px;padding:9px;border-radius:7px;text-decoration:none;background:var(--result-bg);color:var(--result-ink);border:1px solid var(--result-line);font-size:13px}
+.duel-days a:hover,.duel-days a:focus-visible{outline:2px solid currentColor}
+.duel-days small{font-size:12px;font-variant-numeric:tabular-nums}
+#duel-overview:has(input:checked) a:not([data-result=loss]){display:none}
+.card-board .duel-numbers,.card-board details{margin-top:10px;border-top:1px solid #4b6357;padding-top:8px;font-size:13px}
+.card-board summary{cursor:pointer;color:#f4da99;font-weight:600}
+.card-board details p{margin:6px 0;overflow-wrap:anywhere;line-height:1.65}
+.card-board details strong{color:#b6dcc6}
+.card-board details .inventory-row{margin-top:7px}
+.duel-numbers table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;table-layout:fixed}
+.duel-numbers :is(th,td){text-align:right;padding:3px;color:#f7f8f2;border:0;overflow-wrap:anywhere}
+.duel-numbers th:first-child{text-align:left}
+.duel-numbers thead th,.duel-numbers small{color:#bdcfc6;font-weight:400}
+.duel-numbers tbody tr:last-child{background:#324a40}
+.hp-drops{display:grid;gap:4px;margin-top:9px}
+.hp-drops b{color:#ffb79f}
+@container (max-width:410px){.duel-numbers table{font-size:11px}.duel-numbers :is(th,td){padding:3px 1px}}

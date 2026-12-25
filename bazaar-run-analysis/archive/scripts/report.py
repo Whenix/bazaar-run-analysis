@@ -71,7 +71,7 @@ def artwork_ids(route, core_id=None):
         for fight in day["fights"]:
             if fight["kind"] == "PVE":
                 event_ids.add(fight.get("tid"))
-            for key in ("items", "stash"):
+            for key in ("items", "stash", "opponent_items"):
                 templates = {c["tid"] for c in fight.get(key) or [] if c.get("tid")}
                 item_ids.update(templates)
                 if fight["kind"] == "PVP":
@@ -99,6 +99,7 @@ def render_html(data, with_archive=True):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     js = template.with_name("report.js").read_text(encoding="utf-8")
     for marker, asset in (("/* COMPARISON-CSS */", "comparison.css"), ("/* COMPARISON-JS */", "comparison.js"),
+                          ("/* DUEL-CSS */", "duel.css"), ("/* DUEL-JS */", "duel.js"),
                           ("/* ARCHIVE-JS */", "archive.js")):
         if marker not in html:
             continue

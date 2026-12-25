@@ -72,7 +72,7 @@ function calculatorLink(day) {
   return '<a class="try-board" target="_blank" rel="noopener" href="BazaarCalc/大巴扎伤害计算器.html#board=' +
     esc(code) + '" title="导入第 ' + day + ' 天玩家对战的上阵物品、背包和技能">用计算器试摆 ↗</a>';
 }
-function pvp(fight, selected) {
+function pvp(fight, selected, day) {
   const key = resultKey(fight);
   const timed = Number.isFinite(fight?.duration_s);
   const measured = timed && fight.duration_s > 0 && Number.isFinite(fight.damage) && key !== 'conflict';
@@ -82,7 +82,8 @@ function pvp(fight, selected) {
   const summary = selected ? '<span class="combat-summary"><span class="combat-result" data-result="' + key + '">' +
     outcomes[key].label + '</span><span class="combat-time">' + duration + '</span>' + damage + '</span>' : '';
   return '<div class="node pvp' + (selected ? ' on' : '') + '" data-option><h4>' + icon('fight') + '玩家对战' + summary + '</h4>' +
-    '<div class="card-board">' + inventoryRow('上阵', fight?.items) + inventoryRow('仓库', fight?.stash) + '</div></div>';
+    '<div class="card-board">' + inventoryRow('上阵', fight?.items) + inventoryRow('仓库', fight?.stash) +
+    duelDetails(fight, day) + '</div></div>';
 }
 function gainGroups(rows, chosen) {
   return [...group(rows, r => JSON.stringify([r.source, r.method])).values()].map(list => {
@@ -110,7 +111,7 @@ function laneRows(d) {
       const credits = last ? (d.credits || []).filter(r => r.hour === hour) : [];
       const effects = last ? (d.effects || []).filter(r => r.hour === hour) : [];
       let nodes;
-      if (isPvp) nodes = pvp(fight, Boolean(fight) || page.choices.some(c => c.selected));
+      if (isPvp) nodes = pvp(fight, Boolean(fight) || page.choices.some(c => c.selected), d.day);
       else if (page.choices.length) nodes = page.choices.map(c => choiceCard(c, c.selected ? page.steps : null)).join('') +
         (page.label ? '<small class="muted">' + esc(page.label) + '</small>' : '');
       else nodes = '<div class="node missing">' + esc(page.label || '路线未记录') + '</div>';
@@ -173,7 +174,7 @@ function inventoryRow(label, items) {
   const cards = (items || []).map(c => {
     const span = [1, 2, 3].includes(c.span) ? c.span : 1;
     const column = positioned ? (c.slot + 1) + ' / span ' + span : 'span ' + span;
-    const detail = [c.name, tierNames[c.tier] || c.tier].filter(Boolean).join(' · ');
+    const detail = [c.name, tierNames[c.tier] || c.tier, c.enchant && enchantLabel(c.enchant)].filter(Boolean).join(' · ');
     return '<div class="loadout-card" role="img" aria-label="' + esc(detail) + '" title="' + esc(detail) +
       '" data-tier="' + esc(c.tier) + '" style="grid-column:' + column + '">' + img(c, 'card-face') +
       '<span>' + esc(c.name) + '</span></div>';
@@ -375,11 +376,13 @@ const settlement = run.settlement_image ? '<img src="' + esc(run.settlement_imag
 const settlementPanel = settlement ? (run.days.length ?
   '<details class="settlement panel" id="settlement"><summary>结算截图</summary>' + settlement + '</details>' :
   '<section class="settlement panel" id="settlement"><h2>结算截图</h2>' + settlement + '</section>') : '';
-$('#route').innerHTML = note + settlementPanel +
+const overview = duelOverview(run.days);
+$('#route').innerHTML = note + overview + settlementPanel +
   (run.days.length ? run.days.map(mapDay).join('') + grandTotal() + allItemSources() : '');
 const dayNav = $('.days');
 dayNav.innerHTML = (advice ? '<a href="#review-advice">复盘建议</a>' : '') +
   (run.history ? '<a href="#comparison">历史对照</a>' : '') +
+  (overview ? '<a href="#duel-overview">对战速览</a>' : '') +
   (settlement ? '<a href="#settlement">结算截图</a>' : '') +
   run.days.map(dayLink).join('') +
   (run.days.length ? '<a href="#grand">整局收入</a><a href="#item-origins">道具来源</a>' : '');

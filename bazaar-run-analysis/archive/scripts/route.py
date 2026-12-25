@@ -1,11 +1,12 @@
 """Read the map and combat loadouts for one local Bazaar run."""
 
 import argparse
-from collections import defaultdict
+from collections import defaultdict, deque
 from contextlib import ExitStack
 from datetime import datetime
 import json
 from pathlib import Path
+from math import isfinite
 import sys
 
 from paths import ANALYSIS_SCRIPTS
@@ -23,6 +24,8 @@ from paths import WEB_BPP, bpp_for_run, page_route
 from review_shops import ROAMING, SHANGHAI, connect, default_bpp, merge, normalize
 
 COMPANION = ROAMING / "BazaarDBCompanion/history.db"
+HEROES = {"Dooley": "杜利", "Vanessa": "凡妮莎", "Pygmalien": "皮格马利翁",
+          "Mak": "马克", "Stelle": "斯黛尔", "Jules": "朱尔斯", "Karnok": "卡尔诺克"}
 
 
 def _db(stack, path):
@@ -75,8 +78,54 @@ def _items(raw, catalog):
             "id": iid, "tid": tid, "name": catalog.get(tid, {}).get("name") or card.get("name") or tid or "未识别道具",
             "slot": slot, "span": {"Small": 1, "Medium": 2, "Large": 3}.get(card.get("size")),
             "tier": card.get("tier"),
+            **({"enchant": card["enchant"]} if card.get("enchant") else {}),
         })
     return sorted(cards, key=lambda card: card["slot"] if card["slot"] is not None else float("inf"))
+
+
+def _opening_cards(row, field, catalog, *, skills=False):
+    if field not in row.keys():
+        return None
+    try:
+        snap = json.loads(row[field] or "{}")
+        if snap.get("status") not in ("Captured", "CapturedEmpty"):
+            return None
+        cards = snap.get("items", [])
+        if not skills:
+            items = _items(cards, catalog)
+            for item in items or []:
+                item.setdefault("enchant", "")
+            return items
+        return [dict(tid=c.get("template_id"), tier=c.get("tier"),
+                     name=catalog.get(c.get("template_id"), {}).get("name") or c.get("name") or "未识别技能")
+                for c in cards if c.get("type") == "Skill"]
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _health_drop(frames, side):
+    """Largest peak-to-trough HP drop up to two seconds apart. Ignore lethal overkill."""
+    peaks = deque()
+    best = None
+    for tick, frame in enumerate(frames):
+        state = frame[side + 1]
+        change = (state[2] or {}).get(10) if state else None
+        if not change:
+            continue
+        _, before, after = change
+        if not all(isinstance(v, (int, float)) and isfinite(v) for v in (before, after)):
+            continue
+        while peaks and tick - peaks[0][0] > 2 * TICKS_PER_SECOND:
+            peaks.popleft()
+        while peaks and peaks[-1][1] <= before:
+            peaks.pop()
+        peaks.append((tick, before))
+        start, hp = peaks[0]
+        loss = hp - max(0, after)
+        if loss > (best["loss"] if best else 0):
+            best = dict(start=start / TICKS_PER_SECOND, end=tick / TICKS_PER_SECOND,
+                        before=hp, after=max(0, after), loss=loss)
+    return best
 
 
 def _pvp_result(fight, outcome, frames=None):
@@ -140,14 +189,19 @@ def _add_bpp_fights(db, path, rid, fights, cat, *, legacy=False):
     """
     for row in db.execute(query, (rid,)):
         day, hour, bid = row["day"], row["hour"], row["battle_id"]
-        snapshot = json.loads(row["player_hand_json"] or "{}")
-        items = _items(snapshot.get("items"), cat) if snapshot.get("status") in {"Captured", "CapturedEmpty"} else None
+        items = _opening_cards(row, "player_hand_json", cat)
         match = next((f for f in fights[day] if f["hour"] == hour and f["kind"] == "PVP"), None)
         if match is None:
             match = dict(hour=hour, kind="PVP", label="玩家对战", items=items, stash=None)
             fights[day].append(match)
         elif match["items"] is None:
             match["items"] = items
+        if "opponent_hero" in row.keys() and row["opponent_hero"]:
+            match["opponent"] = HEROES.get(row["opponent_hero"], row["opponent_hero"])
+        for key, field in (("opponent_items", "opponent_hand_json"), ("skills", "player_skills_json"),
+                           ("opponent_skills", "opponent_skills_json")):
+            if match.get(key) is None:
+                match[key] = _opening_cards(row, field, cat, skills=key.endswith("skills"))
         _pvp_result(match, row["result"] if "result" in row.keys() else None)
         if not bid or Path(bid).name != bid:
             continue
@@ -177,6 +231,8 @@ def _add_bpp_fights(db, path, rid, fights, cat, *, legacy=False):
                     stats = measure(combat, match["result"], snapshots)
                     match["damage"] = round(stats["me"][0] * stats["seconds"])
                     match["estimated"] = stats["estimated"]
+                    match["duel"] = dict(me=stats["me"], foe=stats["foe"],
+                                         drops=[_health_drop(combat[0], side) for side in (0, 1)])
             except REPLAY_ERRORS + (AttributeError, OverflowError):
                 pass
         if hour == 6:
@@ -204,7 +260,7 @@ def _add_bpp_fights(db, path, rid, fights, cat, *, legacy=False):
 
 
 def _run_header(rid, hero, stamp, wins, losses, mode, *, ended=False):
-    hero = {"Dooley": "杜利", "Vanessa": "凡妮莎", "Pygmalien": "皮格马利翁"}.get(hero, hero or "未知英雄")
+    hero = HEROES.get(hero, hero or "未知英雄")
     mode = {"Ranked": "排位", "Normal": "普通"}.get(mode, mode)
     date = datetime.fromtimestamp(stamp / 1000, SHANGHAI).strftime("%Y-%m-%d %H:%M")
     if ended:
