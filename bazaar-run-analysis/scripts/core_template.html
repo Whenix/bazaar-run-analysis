@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>杜利三级核心复盘 · 大巴扎</title>
+<style>
+:root{--ink:#202b2b;--muted:#536665;--deep:#183c38;--accent:#216455;--amber:#a55e31;--paper:#faf9f5;--white:#fffefa;--line:#d7dfd8;--mint:#e7f1ec;--sand:#f5e9da;--font:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--paper);font:14px/1.58 var(--font);color:var(--ink);font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-underline-offset:3px} button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #198076;outline-offset:3px}
+button:disabled{cursor:default;opacity:.4}
+main,header .inner{width:min(1200px,calc(100% - 64px));margin:auto;min-width:0}
+header{background:var(--deep);color:#f2f7ee;padding:24px 0 30px}
+header .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #46655a;padding-bottom:15px}
+.brand{font-weight:700;letter-spacing:.06em}.nav{display:flex;gap:19px;flex-wrap:wrap}.nav a{color:#d9e7dc;text-decoration:none;font-size:12px}.nav a:hover{text-decoration:underline}
+.hero{padding:27px 0 0;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}h1{margin:0 0 6px;font-family:Georgia,"Songti SC",SimSun,serif;font-weight:600;font-size:clamp(32px,5vw,56px);letter-spacing:.025em;line-height:1.25}
+.period{margin:0;color:#c7d6cd}.calendar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.cal{border-left:1px solid #608071;padding:4px 12px;min-width:93px}.cal small{color:#d1e1d5;display:block}.cal b{display:block;font-size:17px;margin-top:4px;white-space:nowrap}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--white);border-bottom:1px solid var(--line);margin-bottom:28px}
+.metric{padding:17px 18px 17px 0}.metric+.metric{padding-left:21px;border-left:1px solid var(--line)}.metric span{display:block;color:var(--muted);font-size:12px}.metric b{display:block;color:var(--deep);font:600 30px/1.3 Georgia,var(--font)}.metric small{color:var(--muted);font-size:11px}
+section{margin-bottom:34px;min-width:0}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:10px}h2{font-family:Georgia,"Songti SC",SimSun,serif;color:var(--deep);font-size:26px;letter-spacing:.015em;line-height:1.35;margin:0}h3{color:var(--deep);font-size:15px;margin:0}.meta,.caption,.minor{color:var(--muted);font-size:12px}.caption{margin:6px 0 13px}.minor{display:block;font-size:11px}.strong{font-weight:700}.panel{background:var(--white);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(275px,.85fr);gap:20px;align-items:start}.paneltitle{padding:14px 17px 10px}.paneltitle p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.scroll{overflow:auto;max-width:100%}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #e4e9e2;line-height:1.45;white-space:nowrap}th{background:#eef1eb;color:#4e6258;font-size:12px;font-weight:600}td.num,th.num{text-align:right}
+tbody tr:last-child td{border-bottom:0}.rowlink{border:0;padding:2px 0;background:transparent;color:var(--accent);text-align:left;text-decoration:underline;text-underline-offset:3px;font-weight:600}.rowlink:hover{color:#132f29}.multi{white-space:normal;word-break:break-word;min-width:150px}
+.track{display:inline-block;height:5px;width:46px;background:#e7ece6;vertical-align:middle;border-radius:5px;margin-right:6px;overflow:hidden}.track i{display:block;background:var(--accent);height:100%}.gain{color:var(--accent)}.loss{color:var(--amber)}
+.finding{padding:13px 17px;border-top:1px solid var(--line)}.finding h4{margin:0 0 3px;font-size:14px}.finding p{margin:0;color:#43534c;font-size:12px}.finding .rowlink{font-size:12px;margin-top:4px}.findings .empty{margin:0}.empty{color:var(--muted);padding:17px;font-size:13px;line-height:1.6}
+.more-findings{border-top:1px solid var(--line)}.more-findings>summary{padding:11px 17px;font-size:12px}
+.filters{padding:13px 15px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px 12px;border-bottom:1px solid var(--line);background:#f3f5ef}
+label,.filter-label{display:flex;gap:4px;flex-direction:column;color:var(--muted);font-size:11px;font-weight:600}select,input[type=search]{background:var(--white);border:1px solid #cad3ca;border-radius:5px;padding:7px 8px;width:100%;min-width:0;color:var(--ink);font-size:13px;font-weight:400}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;flex-wrap:wrap}.action{padding:5px 10px;border:1px solid #b7c8b9;background:var(--white);border-radius:5px;color:var(--deep);font-size:12px}.action:hover:enabled{background:var(--mint)}
+.check{display:inline-flex;align-items:center;gap:5px;flex-direction:row;font-size:12px;cursor:pointer}.choice-table,.run-table,.page-table{min-width:750px}.compCell{white-space:nowrap}.compCell b{display:block;color:var(--deep)}
+.pager{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:8px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+.drill{margin:0;color:var(--deep);font-weight:600}.drill:empty{display:none}
+#evidence{scroll-margin-top:12px}.details-head{border-top:1px solid var(--line);padding:13px 15px;display:flex;gap:8px;justify-content:space-between;align-items:center;background:#f0f4ee}.details-head h3{font-size:15px}
+.runfilters{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.runfilters label{min-width:130px}
+details.note{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}summary{cursor:pointer;color:var(--deep);font-weight:600}details.note p{margin:6px 0;color:var(--muted);font-size:12px}
+.badge{display:inline-block;background:var(--mint);color:var(--accent);padding:2px 6px;border-radius:4px;font-size:11px}.quiet{background:var(--sand);color:#785130}.und{color:var(--muted)}footer{border-top:1px solid var(--line);padding:13px 0 26px;color:var(--muted);font-size:12px}.hide,[hidden]{display:none!important}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.calendar{justify-content:flex-start}.cal{padding-left:12px}.metrics{margin-bottom:22px}.filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:610px){main,header .inner{width:calc(100% - 28px)}header{padding:15px 0 20px}.nav{gap:10px}.hero{gap:15px;padding-top:18px}.calendar{gap:3px}.cal{min-width:78px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric,.metric+.metric{padding:10px 10px}.metric:nth-child(3){border-left:0}.metric:nth-child(n+3){border-top:1px solid var(--line)}.metric b{font-size:24px}.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}.section-head{align-items:start;flex-wrap:wrap}.choice-table,.run-table,.page-table{min-width:720px}th,td{padding:7px 9px}.caption{line-height:1.6}.runfilters{width:100%}.runfilters label{min-width:0;flex:1}section{margin-bottom:26px}h2{font-size:22px}}
+#itemChoices .higher{color:#216455;font-weight:700}#itemChoices .lower{color:#a13737;font-weight:700}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="inner"><div class="bar"><div class="brand">大巴扎 · 战绩复盘</div><nav class="nav" aria-label="报告导航"><a href="#overview">核心战绩</a><a href="#itemChoices" id="itemChoicesLink" hidden>道具与十胜</a><a href="#compare">选择对照</a><a href="#runs">逐局记录</a></nav></div><div class="hero"><div><h1>杜利的三级核心</h1><p class="period" id="period"></p></div><div class="calendar" id="calendar"></div></div></div></header>
+<main><div class="metrics" id="metrics"></div>
+<section id="overview"><div class="section-head"><h2>各核心的结局</h2></div><div class="grid"><div class="panel"><div class="scroll"><table><thead><tr><th>三级核心</th><th class="num">已结算</th><th class="num">十胜</th><th class="num">未十胜</th><th class="num">其中 0–3 胜</th><th class="num">十胜率</th></tr></thead><tbody id="overviewRows"></tbody></table></div></div><div class="panel findings"><div class="paneltitle"><h3>值得复看的选择</h3></div><div id="findings"></div></div></div>
+<p class="caption" id="overviewNote"></p>
+<details class="note"><summary>三级核心本身出现时，两组各选了几次？</summary>
+<p>分母是该核心出现在三级选芯候选中的已结算局数，分子是这些局里实际选中它的局数。只计选芯与候选都可核实的对局。</p>
+<div class="panel scroll"><table><thead><tr><th>候选核心</th><th>十胜组选中局 / 遇见局</th><th>未十胜组选中局 / 遇见局</th></tr></thead><tbody id="coreOpportunities"></tbody></table></div></details>
+<details class="note"><summary>选芯后第 3–7 天，各核心遇到商店时有多常进店？</summary>
+<p>只计已结算且核心已确认的对局。在至少有两个候选、其中出现商店的地图路口，统计实际进店数与这类路口数。同一页出现多家店只算一次机会。</p>
+<div class="panel scroll"><table><thead><tr><th>三级核心</th><th>十胜组进店 / 有店页</th><th>未十胜组进店 / 有店页</th><th class="num">选择率差</th></tr></thead><tbody id="stageShops"></tbody></table></div></details></section>
+<section id="itemChoices" hidden><div class="section-head"><h2>道具选择与最终十胜</h2></div>
+<p class="caption">按三级实选核心回看。在所选阶段有机会取得道具的局中，比较至少拿过一次和始终未拿两组的最终十胜率。分数表示十胜局数／独立局数。</p>
+<div class="panel"><div class="filters">
+<label>三级核心<select id="itemChoiceCore"></select></label><label>阶段<select id="itemChoicePhase"></select></label>
+<label>由高到低排序<select id="itemChoiceSort"><option value="delta">两组十胜率差</option><option value="picked">曾拿组十胜率</option></select></label>
+<label>查道具<input id="itemChoiceSearch" type="search" placeholder="道具名称"></label></div>
+<div class="scroll"><table><thead><tr><th>道具</th><th>曾拿组十胜率</th><th>始终未拿组十胜率</th><th class="num">相差百分点</th><th class="num">拿取／机会次数</th></tr></thead><tbody id="itemChoiceRows"></tbody></table></div>
+<div class="pager" id="itemChoicePager"></div></div></section>
+<section id="compare"><div class="section-head"><h2>同核心、同游戏日的选择</h2><a href="#stock">查看含空手离开的物品拿取率</a></div><p class="caption">每行比较同一天遇到同一个候选时，两组各有多少次选了它。点候选名称可以查看当时的其他选项。</p><div class="panel">
+<div class="filters">
+<label>三级核心<select id="core"></select></label><label>对照结果<select id="mode"><option value="run">整局结局</option><option value="pvp">当天玩家战</option></select></label>
+<label id="baselineLabel">对照组<select id="baseline"><option value="non">未十胜（0–9 胜）</option><option value="low">低胜（0–3 胜）</option><option value="mid">4–9 胜</option></select></label>
+<label>结局筛选<select id="outcome"></select></label><label>观察时点<select id="timing"><option value="post">拿核心后</option><option value="pre">拿核心前</option><option value="all">全部时点</option></select></label>
+<label>选择范围<select id="scope"></select></label><label>游戏日<select id="day"></select></label><label>查找候选或类别<input id="search" type="search" placeholder="店名、事件或物品名"></label></div>
+<div class="toolbar"><label class="check"><input id="multiOnly" type="checkbox" checked>至少有两个候选</label><label class="check"><input id="both" type="checkbox">只看两组都遇到的候选</label><button id="reset" class="action" type="button">恢复默认</button></div>
+<div class="scroll"><table class="choice-table"><thead><tr><th>三级核心</th><th>游戏日</th><th>候选去处或物品</th><th id="gA">十胜组</th><th id="gB">未十胜组</th><th class="num">选择率差</th></tr></thead><tbody id="choiceRows"></tbody></table></div><div id="choicePager" class="pager"></div>
+<div class="details-head" id="evidence"><div><h3>选择记录</h3><p id="drill" class="drill"></p></div><button id="clearDrill" class="action" type="button" hidden>清除明细定位</button></div>
+<div class="scroll"><table class="page-table"><thead><tr><th>对局与时间</th><th>日 / 时</th><th>三级核心</th><th>结局 / 当日对战</th><th>实际选择</th><th>当时全部候选</th><th>记录来源</th></tr></thead><tbody id="pageRows"></tbody></table></div><div id="pagePager" class="pager"></div></div>
+<details class="note"><summary>如何计算这些比例</summary><p>分母是在当前筛选下、确认作出选择且出现该候选的记录数；同一次选择里同名同类的候选只计一次。每组同时给出遇到过该候选的独立局数。差值为左组选择率减去右组选择率。缺少某组机会时保留空值。</p><p>物品与技能选择只覆盖已确认选取的操作。商店、事件和奖励都可能提供选项，直接离开和没有选取的页面不计入分母。按当天玩家战比较时，只计同一天有已知玩家战结果的记录。</p></details></section>
+<section id="stock"><div class="section-head"><h2>物品或技能出现后，拿了多少次？</h2></div>
+<p class="caption">按可完整追踪的候选页统计，包括空手离开、重掷和同页拿多件。一次展示中即使出现同名候选，也只给该名字记一次机会。仅比较拿核心后、结局和核心均已确认的对局。</p>
+<div class="panel"><div class="filters">
+<label>三级核心<select id="stockCore"></select></label><label>游戏日<select id="stockDay"></select></label><label>物品或技能名称<input id="stockSearch" type="search" placeholder="输入全部或部分名称"></label></div>
+<div class="toolbar"><div id="stockExamples" class="nav" aria-label="查看例子"></div><button class="action" id="stockReset" type="button">清除筛选</button></div>
+<div class="scroll"><table class="choice-table"><thead><tr><th>三级核心</th><th>出现的物品或技能</th><th>十胜组拿取 / 出现页</th><th>未十胜组拿取 / 出现页</th><th class="num">拿取率差</th></tr></thead><tbody id="stockRows"></tbody></table></div><div class="pager" id="stockPager"></div></div></section>
+<section id="runs"><div class="section-head"><h2>逐局核心与记录</h2><div class="runfilters"><label>筛选整局结局<select id="runOutcome"></select></label><label>筛选三级核心<select id="runCore"></select></label></div></div>
+<div class="panel"><div class="scroll"><table class="run-table"><thead><tr><th>对局开始（北京）</th><th>三级核心</th><th>结局</th><th>结束游戏日</th><th>核心选择证据</th><th>选择记录</th></tr></thead><tbody id="runRows"></tbody></table></div><div id="runPager" class="pager"></div></div></section>
+<footer id="sources"></footer></main>
+<script type="application/json" id="report-data"><!--__CORE_DATA__--></script>
+<script>/*__CORE_SCRIPT__*/</script>
+</body></html>

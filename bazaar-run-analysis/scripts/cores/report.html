@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>杜利十胜局 · 核心、物品与路线</title>
+<style>
+:root{--ink:#1f302d;--muted:#52655e;--green:#11634d;--line:#d9dfd6;--paper:#f8f8f3;--card:#fffefa;--pale:#e7efe6;font:15px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0}header,main{max-width:1530px;margin:auto;padding:0 clamp(16px,3.5vw,54px)}header{padding-top:32px}main{padding-bottom:44px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3vw,40px);line-height:1.25;letter-spacing:-.035em}h2{font-size:20px}button,input,select{font:inherit}button,summary,select{cursor:pointer}button{color:inherit}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3280a0;outline-offset:3px}[hidden]{display:none!important}
+.mast{display:flex;gap:7px 18px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:7px}#overview{color:var(--green);font-size:15px;font-weight:650}#period{color:var(--muted);font-size:13px}
+.groupbar,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}.groupbar{margin:22px 0 10px}.control{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}.control input[type=search],.control select{min-width:0;border:1px solid #bdc9be;border-radius:6px;padding:6px 9px;color:var(--ink);background:var(--card);height:34px}.control input[type=search]{width:min(245px,64vw)}input[type=checkbox]{accent-color:var(--green)}
+.cores{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}.cores button{display:flex;align-items:baseline;gap:7px;border:1px solid var(--line);border-radius:6px;padding:6px 12px;background:var(--card);font-size:15px;font-weight:650}.cores button>span{color:var(--muted);font-size:12px;font-weight:400}.cores button:hover{border-color:#7d9786}.cores button[aria-selected=true]{background:var(--green);border-color:var(--green);color:#fff}.cores button[aria-selected=true]>span{color:#e2f2dc}
+nav{display:flex;gap:23px;border-bottom:1px solid #b7c5ba}nav button{border:0;border-bottom:3px solid transparent;padding:7px 1px;background:transparent;font-weight:650;color:var(--muted)}nav button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green)}.tools{margin:16px 0}.panel{min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(285px,100%),1fr));align-items:start;gap:12px}.card,.route{min-width:0;padding:15px;background:var(--card);border:1px solid var(--line);border-radius:9px}.top{display:flex;align-items:center;gap:12px;margin-bottom:10px}.art{flex:none;width:76px;height:76px;object-fit:contain;background:#f1eee5;border-radius:5px}.unavailable{display:grid;place-items:center;font-size:11px;color:var(--muted)}.title{font-size:18px;line-height:1.35;font-weight:700;overflow-wrap:anywhere}.title small{font-size:11px;font-weight:400;color:var(--muted)}.keep,.counts{color:var(--green);font-weight:650;line-height:1.6}.neutral,.route p{color:var(--muted);font-size:13px}.route p{margin:4px 0 9px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;font-size:13px;line-height:1.6;margin:0}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.card details,.route details{font-size:13px;margin-top:8px}.card dd details,.route dd details{margin:0}.card summary,.route summary,.records summary{color:var(--green)}.copy{border-bottom:1px dashed var(--line);padding:7px 0;line-height:1.65;overflow-wrap:anywhere}.copy:last-child{border:0}.copy code,td code{font:11px ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere}.empty{padding:16px 0;color:var(--muted)}.empty button{border:0;background:none;margin-left:10px;padding:0;font-weight:650;color:var(--green)}
+#audit{padding-top:16px}.scroll{overflow:auto}.records{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:14px}.records th,.records td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}.records th{background:#eaf0e8}.records th:first-child,.records td:first-child{white-space:nowrap}.records td.wide{min-width:160px}.audit-notes{font-size:13px;color:var(--muted);line-height:1.7;margin:8px 0 14px}.audit-notes p{margin:5px 0}.audit-notes summary{color:var(--green);font-weight:650}.screen{max-width:100%;width:680px}.route-heading{grid-column:1/-1;font-size:16px;margin-top:5px}
+.more-offers{grid-column:1/-1}.more-offers>summary{color:var(--green);padding:8px 0;font-size:14px}.more-offers>.grid{margin-top:5px}
+@media(max-width:650px){header{padding-top:18px}.groupbar{margin-top:14px}.cores{gap:5px;margin-bottom:10px}.cores button{font-size:14px;padding:5px 8px;gap:5px}.tools{gap:7px;margin:12px 0}.grid{gap:8px}.records{font-size:12px}.card,.route{padding:13px}.art{width:65px;height:65px}}
+</style></head>
+<body><header><div class="mast"><h1>杜利十胜复盘</h1><p id="overview"></p></div><p id="period"></p>
+<div class="groupbar"><label class="control">核心分组 <select id="basis"><option value="pick">按选芯与早期阵容</option><option value="final">按十胜阵容</option></select></label><label class="control" id="zerosLabel"><input id="zeros" type="checkbox">显示零样本核心</label></div>
+<div id="coreTabs" class="cores" role="tablist" aria-label="核心"></div></header>
+<main><div class="panel" id="core-panel" role="tabpanel" tabindex="0"><nav aria-label="报告视图"><button data-view="items" aria-pressed="true">物品</button><button data-view="routes" aria-pressed="false">路线</button><button data-view="monsters" aria-pressed="false">野怪</button><button data-view="runs" aria-pressed="false">对局记录</button></nav>
+<section id="cardsView"><div class="tools"><label class="control">查找 <input id="find" type="search" placeholder="物品或来源"></label><label class="control" id="filterLabel">筛选 <select id="filter"><option value="all">全部物品</option><option value="end">十胜时在场</option><option value="observed_continuous">上场后一路用到十胜</option><option value="strong">从路线拿到并留到十胜</option></select></label></div>
+<div id="cards" class="grid"></div></section><section id="audit" hidden></section></div>
+<noscript>请启用 JavaScript 查看报告。</noscript></main>
+<script type="application/json" id="data">{{REPORT_DATA}}</script>
+<script>
+'use strict';
+const report=JSON.parse(document.querySelector('#data').textContent);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const columns=report.columns, runs=columns.flatMap(c=>c.runs), runById=new Map(runs.map(r=>[r.id,r]));
+const copies=columns.flatMap(c=>c.items.flatMap(g=>g.copies));
+const finalColumns=report.final_columns||[];
+for(const c of finalColumns){c.runs=c.runs.map(id=>runById.get(id));for(const g of c.items)g.copies=g.copies.map(k=>copies[k]);}
+const withRoutes=runs.filter(r=>r.has_routes).length, withChoices=runs.filter(r=>r.has_choices).length;
+const withFinal=runs.filter(r=>r.final_board).length;
+const noCoreCount=finalColumns.find(c=>c.name==='无核')?.runs.length||0;
+let activeCore='', view='items', activeColumns=[], visibleCores=[];
+function updateCoreTabs(){
+  activeColumns=$('basis').value==='final'?finalColumns:columns;
+  visibleCores=activeColumns.filter(c=>c.runs.length||c.name==='无核'||$('zeros').checked);
+  if(!visibleCores.some(c=>c.name===activeCore))activeCore=visibleCores[0]?.name||'';
+  $('zerosLabel').hidden=!activeColumns.some(c=>!c.runs.length&&c.name!=='无核');
+  $('coreTabs').replaceChildren(...visibleCores.map((c,k)=>{
+    const button=document.createElement('button');
+    button.type='button';button.id='core-tab-'+k;button.setAttribute('role','tab');
+    button.setAttribute('aria-controls','core-panel');button.dataset.core=c.name;
+    button.append(c.name);
+    const count=document.createElement('span');count.textContent=c.runs.length+' 局';button.append(count);
+    return button;
+  }));
+  markActiveTab();
+}
+function markActiveTab(){
+  for(const button of $('coreTabs').children){
+    const active=button.dataset.core===activeCore;
+    button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
+    if(active)$('core-panel').setAttribute('aria-labelledby',button.id);
+  }
+}
+function chooseCore(name){
+  activeCore=name;markActiveTab();render();
+}
+const distinct=a=>new Set(a).size;
+function tally(a,days=false){
+  if(!a.length)return '';
+  const m=new Map();for(const v of a)m.set(v,1+(m.get(v)||0));
+  const pairs=[...m].sort((a,b)=>days?a[0]-b[0]:b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'zh'));
+  return pairs.map(([v,n])=>(days?'D'+v:esc(v))+(n>1?' ×'+n:'')).join('、');
+}
+const entry=(k,v)=>'<dt>'+k+'</dt><dd>'+v+'</dd>';
+function shopDescription(text){
+  return String(text||'').replace(/<[^>]*>/g,'').split(/[。！？\n]/).map(s=>s.trim()).filter(s=>s&&!/[{}]/.test(s)).slice(0,1).join('');
+}
+const storeNote=i=>shopDescription(i.source_description);
+function sourceFacts(copies){
+  const groups=new Map();
+  for(const i of copies){
+    if(!i.source)continue;
+    if(!groups.has(i.source))groups.set(i.source,[]);
+    groups.get(i.source).push(i);
+  }
+  const sources=[...groups].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'zh'));
+  if(!sources.length)return '—';
+  const names=sources.map(([name])=>esc(name));
+  if(names.length===1)return names[0];
+  const summary=names.length<=3?names.join('、'):names.slice(0,2).join('、')+'等 '+names.length+' 处';
+  return '<details><summary>'+summary+'</summary>'+sources.map(([name,items])=>{
+    const days=tally(items.filter(i=>i.day).map(i=>i.day),true);
+    return '<div class="copy">'+esc(name)+(days?' · '+days:'')+'</div>';
+  }).join('')+'</details>';
+}
+function seenDay(i){return i.first_owned_day??Math.min(i.first_board_day||Infinity,i.first_stash_day||Infinity,i.day_bound||Infinity);}
+function dateText(i){
+  if(i.day)return 'D'+i.day+' 取得';
+  const d=seenDay(i);
+  if(d===1)return 'D1（当日已持有）';
+  return Number.isFinite(d)?'最迟 D'+d+' 已持有':'取得日未记录';
+}
+function daysText(arr){
+  const a=[...new Set(arr||[])].sort((a,b)=>a-b),result=[];
+  for(let i=0;i<a.length;i++){
+    let start=a[i];while(i+1<a.length&&a[i+1]===a[i]+1)i++;
+    result.push(start===a[i]?'D'+start:'D'+start+' 至 D'+a[i]);
+  }return result.join('、');
+}
+const ref=rid=>esc(runById.get(rid).ended.slice(5))+' · '+esc(rid.slice(0,8));
+function copyDetail(i){
+  if(i.visual_only)return '<div class="copy"><b>'+ref(i.run_id)+'</b><br>结算图'+(i.image_day?' D'+esc(i.image_day):'')+' · 位置 '+esc(i.socket)+'<br>取得日、来源和历次上场均未记录。</div>';
+  const own=i.route||i.source||'来源未记录';
+  const action=i.picked===true?'主动拿取':i.picked===false?'固定领取':i.day?'领取方式未记录':'拿取未记录';
+  const proof=i.continuous?'取得后每场玩家战均上场':i.observed_continuous?'自首次上场连续到终战':i.final?'终战在场':i.final===false?'终战未上场':'缺终战阵容';
+  return '<div class="copy"><b>'+ref(i.run_id)+'</b><br>'+esc(own)+(i.route&&i.source&&!i.route.endsWith(i.source)?' · '+esc(i.source):'')+(storeNote(i)?'（'+esc(storeNote(i))+'）':'')+(i.price>0?' · '+esc(i.price)+' 金':'')+' · '+dateText(i)+' · '+action+
+    '<br>'+(i.board_days.length?'上场 '+daysText(i.board_days):'无上场记录')+' · '+proof+
+    ((i.stash_observations||[]).length?'<br>入仓记录 '+i.stash_observations.map(o=>'D'+esc(o.day)+' '+esc(o.stage)).join('、'):'')+
+    (i.merged_into?'<br>合入 <code>'+esc(i.merged_into)+'</code>':'')+'<br><code>'+esc(i.iid)+'</code></div>';
+}
+function itemCard(g){
+  const a=g.copies,taken=a.filter(i=>!i.visual_only&&i.picked===true);
+  const kept=taken.filter(i=>i.final===true).length,missingFinal=taken.filter(i=>i.final==null).length;
+  const missingPicks=!taken.length&&a.some(i=>i.picked==null);
+  const x=missingPicks?'—':taken.length+' 次';
+  const y=missingPicks||(taken.length&&missingFinal===taken.length)?'—':(missingFinal?'至少 ':'')+kept+' 次';
+  const days=[...new Set(a.map(i=>i.day||(seenDay(i)===1?1:null)).filter(Boolean))].sort((m,n)=>m-n);
+  const firstSeen=Math.min(...a.map(seenDay));
+  const dates=days.length?daysText(days):Number.isFinite(firstSeen)?'最迟 D'+firstSeen:'—';
+  const extraFinal=a.filter(i=>!i.visual_only&&i.final===true&&i.picked!==true).length;
+  const screens=a.filter(i=>i.visual_only).length;
+  const context=(extraFinal?'另有 '+extraFinal+' 件在十胜阵容中。':'')+
+    (screens?'结算截图可见 '+screens+' 件。':'')+(missingFinal?taken.length+' 件主动拿取中，'+missingFinal+' 件缺终战阵容。':'');
+  const image=report.art[g.tid]?'<img alt="'+esc(g.name)+'卡面" class="art" loading="lazy" src="'+esc(report.art[g.tid])+'">':'<span class="art unavailable">缺卡图</span>';
+  return '<article class="card"><div class="top">'+image+'<div><h3 class="title">'+esc(g.name)+'</h3>'+
+    '<span class="'+(kept?'keep':'neutral')+'">拿 '+x+'，留 '+y+'</span></div></div>'+
+    '<dl>'+entry('来源',sourceFacts(a))+entry('取得日',dates)+'</dl>'+
+    '<details><summary>逐件记录</summary>'+(context?'<div class="copy">'+context+'</div>':'')+a.map(copyDetail).join('')+
+    '<div class="copy">模板 <code>'+esc(g.tid)+'</code></div></details></article>';
+}
+function routeCard(g){
+  const n=g.visits.length;
+  const desc=shopDescription(g.description);
+  return '<article class="route"><h3 class="title">'+esc(g.name)+'</h3><p>'+(g.scope==='map'?'地图':'事件内')+(desc?' · '+esc(desc):'')+'</p>'+
+    '<dl>'+entry('选择',n+' / '+g.seen+' 次（'+Math.round(100*n/g.seen)+'%）')+
+    (n?entry('选择日',tally(g.visits.map(v=>v[1]),true)):'')+
+    (g.goods.length?entry('留下的物品',tally(g.goods)):'')+'</dl>'+
+    (n?'<details><summary>选路记录 · '+distinct(g.visits.map(v=>v[0]))+' 局</summary>'+g.visits.map(v=>'<div class="copy">'+ref(v[0])+' · D'+esc(v[1])+'</div>').join('')+'</details>':'')+'</article>';
+}
+function offerCard([name,pages]){
+  return '<article class="route"><h3 class="title">'+esc(name)+'</h3>'+
+    '<dl>'+entry('出现',pages.length+' 次 · '+distinct(pages.map(v=>v[0]))+' 局')+
+    entry('游戏日',tally(pages.map(v=>v[1]),true))+'</dl><details><summary>同屏去向</summary>'+
+    pages.map(([rid,d,options])=>'<div class="copy"><b>'+ref(rid)+'</b> · D'+esc(d)+'<br>'+options.map(esc).join(' / ')+'</div>').join('')+'</details></article>';
+}
+function simpleTable(labels,rows){
+  return '<div class="scroll"><table class="records"><thead><tr>'+labels.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(r=>'<tr>'+r.map((v,i)=>'<td'+(i===r.length-1?' class="wide"':'')+'>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
+function monsterView(c,query){
+  const allFights=c.runs.flatMap(r=>(r.monster_fights||[]).map(f=>({...f,rid:r.id})));
+  const allPages=c.runs.flatMap(r=>(r.monster_pages||[]).map(p=>({...p,rid:r.id})));
+  const covered=distinct(allFights.map(f=>f.rid));
+  const unreadable=c.runs.reduce((sum,r)=>sum+(r.unreadable_fights||0),0);
+  const known=c.runs.filter(r=>r.final_day>0);
+  const daysWithFights=known.reduce((sum,r)=>sum+distinct((r.monster_fights||[]).map(f=>f.day)),0);
+  const note=covered+' / '+c.runs.length+' 局有野怪实战记录，共 '+allFights.length+' 场。'+
+    (known.length?'已知终局日的对局中，'+daysWithFights+' / '+known.reduce((sum,r)=>sum+r.final_day,0)+' 个游戏日留有野怪实战。':'')+
+    (known.length<c.runs.length?(c.runs.length-known.length)+' 局缺少终局日。':'')+
+    (unreadable?unreadable+' 条战斗记录无法识别。':'')+
+    '实战取自 BazaarPlusPlus 的野怪战斗回执。选 / 遇只计有其他去向的地图。固定战斗和事件额外战斗另计。金币与经验按达成档数记录。掉落只列与该场野怪匹配的物品或技能领奖回执。';
+  const days=[...new Set([...allFights,...allPages].map(x=>x.day))].sort((a,b)=>a-b);
+  let html='<section class="more-offers"><p class="audit-notes">'+note+'</p>';
+  let matched=false;
+  for(const day of days){
+    const fights=allFights.filter(f=>f.day===day),pages=allPages.filter(p=>p.day===day);
+    const names=new Set([...fights.map(f=>f.name),...pages.flatMap(p=>p.monster_offers)]);
+    const rows=[];
+    for(const name of names){
+      const battles=fights.filter(f=>f.name===name),allMenus=pages.filter(p=>p.monster_offers.includes(name));
+      const offered=allMenus.filter(p=>p.voluntary),forced=allMenus.filter(p=>!p.voluntary&&p.name===name).length;
+      if(query&&![name,...battles.flatMap(f=>[f.route,...f.loot.map(a=>a.name)])].some(v=>String(v||'').toLocaleLowerCase().includes(query)))continue;
+      const chosen=offered.filter(p=>p.name===name).length;
+      const results=['胜','负','平','未确认'].map(k=>[k,battles.filter(f=>f.result===k).length]).filter(pair=>pair[1]).map(([k,n])=>n+' '+k).join('、');
+      const proofs=battles.map(f=>{
+        const tier=k=>f[k]==null?'未记录':f[k]+(f[k+'_max']==null?'':'/'+f[k+'_max'])+' 档';
+        const drops=f.loot.length?f.loot.map(a=>esc(a.name)+'（'+esc(a.kind)+'）').join('、'):'未核到直接领取的物品或技能';
+        return '<div class="copy">'+ref(f.rid)+' · 第 '+esc(f.hour)+' 时段 · '+esc(f.source)+(f.source==='事件内'?' · '+esc(f.route):'')+
+          ' · '+esc(f.result)+'<br>金币 '+tier('gold')+'，经验 '+tier('xp')+'<br>'+drops+'</div>';
+      }).join('');
+      const menus=allMenus.map(p=>'<div class="copy">'+ref(p.rid)+' · 第 '+esc(p.hour)+' 时段选了 '+esc(p.name)+(p.voluntary?'':'（单选）')+'<br>同屏 '+p.offers.map(esc).join('、')+'</div>').join('');
+      const rate=offered.length?chosen+'/'+offered.length+' 次 · '+distinct(offered.map(p=>p.rid))+' 局':'—';
+      rows.push({name,count:battles.length,chosen,seen:offered.length,cells:[esc(name),rate+(forced?'<br>另有 '+forced+' 次单选':''),
+        results||'无实战记录',tally(battles.map(f=>f.source==='事件内'?f.route+'（事件内）':f.source))||'—',
+        (proofs?'<details><summary>实战与掉落</summary>'+proofs+'</details>':'')+
+        (menus?'<details><summary>同屏去向</summary>'+menus+'</details>':'') ]});
+    }
+    if(!rows.length)continue;
+    matched=true;
+    rows.sort((a,b)=>b.count-a.count||b.chosen-a.chosen||b.seen-a.seen||a.name.localeCompare(b.name,'zh'));
+    html+='<h3 class="route-heading">第 '+day+' 天</h3>'+simpleTable(['野怪','地图选 / 遇','实际战果','交战来源','记录'],rows.map(r=>r.cells));
+  }
+  if(!matched)html+='<p class="empty">'+(query?'没有匹配的野怪、事件或掉落。':'没有可核实的野怪实战或选项。')+'</p>';
+  return html+'</section>';
+}
+function audit(c){
+  const records=c.runs.map(r=>[esc(r.ended),r.battle_days.length+' 场',r.final_day?'D'+esc(r.final_day):'—',
+    esc(r.proof)+(r.screen?'<details><summary>结算截图</summary><img class="screen" loading="lazy" alt="十胜结算画面" src="'+esc(r.screen)+'"></details>':''),
+    '<code>'+esc(r.id)+'</code>']).sort((a,b)=>a[0].localeCompare(b[0]));
+  const extra=(report.index_only||[]).length;
+  return (records.length?simpleTable(['结算时间','玩家战','十胜日','选芯记录','局号'],records):'<p class="empty">没有对局。</p>')+
+    '<details class="audit-notes"><summary>统计口径与数据来源</summary><p>“拿”计主动取得的件数，“留”计其中上阵打了第十胜的件数。— 表示缺少记录。</p>'+
+    '<p>'+runs.length+' 局中，'+withChoices+' 局有拿取记录，'+withRoutes+' 局有选路记录，'+withFinal+' 局有十胜阵容。路线的选择次数只计有其他去向且实际点选的页面。</p>'+
+    simpleTable(['战绩库','已结算杜利局','十胜'],report.sources.map(s=>[esc(s.name),s.exists?s.eligible_completed:'—',s.exists?s.wins:'—']))+
+    (extra?'<p>'+extra+' 局只剩上传索引。</p>':'')+(report.conflicts.length?'<p>'+report.conflicts.length+' 局结算记录冲突。</p>':'')+'</details>';
+}
+function render(){
+  const items=view==='items', records=view==='runs';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  $('cardsView').hidden=records;$('audit').hidden=!records;
+  const c=visibleCores.find(col=>col.name===activeCore);
+  if(!c){$('cards').textContent='没有对局。';$('audit').textContent='没有对局。';return;}
+  if(records){$('audit').innerHTML=audit(c);return;}
+  $('filterLabel').hidden=!items;$('find').placeholder=items?'物品或来源':view==='monsters'?'野怪、事件或掉落':'路线或物品';
+  const query=$('find').value.trim().toLocaleLowerCase(),hit=s=>String(s||'').toLocaleLowerCase().includes(query);
+  const filter=$('filter').value;
+  let html='';
+  if(items){
+    html=c.items.filter(g=>hit(g.name)||g.copies.some(i=>hit(i.source)||hit(i.route)||hit(storeNote(i))))
+      .filter(g=>filter==='all'||g.copies.some(i=>filter==='end'?(i.final||i.visual_only):i[filter]))
+      .map(g=>itemCard(g,c)).join('');
+  }else if(view==='monsters'){
+    html=monsterView(c,query);
+  }else{
+    const routes=c.routes.filter(g=>hit(g.name)||hit(g.description)||g.goods.some(hit));
+    const offers=c.shown.filter(([name])=>hit(name));
+    html=routes.map(routeCard).join('');
+    if(offers.length)html+='<details class="more-offers"'+(query||!routes.length?' open':'')+'><summary>只有展示记录的地图</summary><div class="grid">'+offers.map(offerCard).join('')+'</div></details>';
+  }
+  if(!html){
+    html='<div class="empty">'+(!c.runs.length?'本组 0 局。':query?'没有匹配结果。':items?'没有符合筛选条件的物品。':'没有选路记录。');
+    if(c.name==='无核'&&!c.runs.length&&$('basis').value==='pick'&&noCoreCount)
+      html+='<button id="openFinal">查看十胜时无核的 '+noCoreCount+' 局</button>';
+    html+='</div>';
+  }
+  $('cards').innerHTML=html;
+  if($('openFinal'))$('openFinal').onclick=()=>{
+    $('basis').value='final';updateCoreTabs();render();$('coreTabs').querySelector('[aria-selected=true]')?.focus();
+  };
+}
+$('overview').textContent=runs.length+' 局十胜 · '+report.templates+' 种物品';
+$('period').textContent=(report.start?report.start+' 至 ':'截至 ')+report.end+'（上海时间）';
+document.querySelector('nav').addEventListener('click',e=>{
+  if(!e.target.dataset.view||view===e.target.dataset.view)return;
+  view=e.target.dataset.view;$('find').value='';render();
+});
+$('coreTabs').addEventListener('click',e=>{
+  const tab=e.target.closest('[role=tab]');if(tab&&activeCore!==tab.dataset.core)chooseCore(tab.dataset.core);
+});
+$('coreTabs').addEventListener('keydown',e=>{
+  const tabs=[...$('coreTabs').children],pos=tabs.indexOf(e.target);
+  if(pos<0)return;
+  const next={Home:0,End:tabs.length-1,ArrowLeft:(pos-1+tabs.length)%tabs.length,ArrowRight:(pos+1)%tabs.length}[e.key];
+  if(next===undefined)return;
+  e.preventDefault();chooseCore(tabs[next].dataset.core);tabs[next].focus();
+});
+$('find').addEventListener('input',render);$('filter').addEventListener('change',render);
+for(const id of ['basis','zeros'])$(id).addEventListener('change',()=>{updateCoreTabs();render();});
+updateCoreTabs();render();
+</script></body></html>

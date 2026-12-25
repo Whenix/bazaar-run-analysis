@@ -1,0 +1,139 @@
+{
+  "pieces": [
+    [
+      "fang",
+      "gold",
+      {
+        "cd": 2.91,
+        "crit": 12,
+        "damage": 93,
+        "multi": 2
+      },
+      "Shiny"
+    ],
+    [
+      "isochoric-freezer",
+      "gold",
+      {
+        "cd": 4.749,
+        "multi": 1
+      },
+      "Icy"
+    ],
+    [
+      "starfish",
+      "gold",
+      {
+        "cd": 3.0,
+        "crit": 4,
+        "multi": 2,
+        "regen": 10
+      },
+      "Shiny"
+    ],
+    [
+      "motherboard",
+      "diamond",
+      {
+        "cd": 3.68,
+        "multi": 1
+      }
+    ],
+    [
+      "armored-core",
+      "diamond",
+      {
+        "cd": 4.399,
+        "crit": 31,
+        "shield": 163,
+        "poison": 16,
+        "multi": 2
+      },
+      "Toxic"
+    ],
+    [
+      "bunker",
+      "gold",
+      {
+        "multi": 1
+      },
+      "Radiant"
+    ]
+  ],
+  "cfg": {
+    "recordedControl": true,
+    "hp": 7340,
+    "seconds": 13,
+    "maxHp": 7508,
+    "startRegen": 104,
+    "slows": [
+      [53, 3, 40],
+      [94, 4, 20],
+      [121, 1, 40],
+      [158, 0, 60],
+      [158, 1, 60],
+      [158, 2, 60],
+      [158, 3, 60],
+      [158, 4, 30]
+    ],
+    "skills": [
+      ["keen-eye", "bronze"],
+      ["final-flame", "bronze"],
+      ["left-eye", "bronze"],
+      ["primal-energy", "bronze"],
+      ["left-handed", "silver"],
+      ["machine-learning", "gold"],
+      ["defensive-stance", "silver"],
+      ["hallucinations", "gold", 3],
+      ["electrified-hull", "gold"],
+      ["inspired-rage", "diamond"],
+      ["command-ship", "gold"],
+      ["tech-savvy", "gold"],
+      ["finesse-shield", "diamond"]
+    ],
+    "skillTargets": {
+      "electrified-hull": [2, 4, 3, 1, 2]
+    },
+    "replayTiming": true,
+    "opponentEvents": [
+      [60, "regen", 9],
+      [80, "regen", 9],
+      [84, "heal", 1216],
+      [99, "shield", 240],
+      [100, "regen", 33],
+      [114, "shield", 1800],
+      [120, "regen", 33],
+      [140, "regen", 33],
+      [153, "heal", 990],
+      [158, "shield", 480],
+      [160, "regen", 81],
+      [180, "regen", 81],
+      [200, "regen", 81],
+      [217, "shield", 240],
+      [220, "regen", 105],
+      [232, "heal", 992],
+      [240, "regen", 105],
+      [260, "regen", 105]
+    ],
+    "criticalUses": [[1], [], [], [], [4, 7, 17, 22, 23]]
+  },
+  "enemySkills": [
+    ["peaceful-eye", "bronze"],
+    ["follow-up-care", "gold"],
+    ["heal-power", "bronze"],
+    ["f-minor", "diamond"],
+    ["c-minor", "gold"],
+    ["strength", "gold"],
+    ["medics-wrath", "diamond"]
+  ],
+  "uses": [
+    [59, 64, 118, 123, 188, 193],
+    [95, 220],
+    [60, 65, 95, 100, 115, 120, 144, 149, 186, 191, 231, 236, 251, 256],
+    [68, 95, 109, 138, 153, 158, 190, 195, 207, 212, 225, 230, 240, 245, 255, 260],
+    [
+      66, 71, 82, 87, 102, 107, 122, 127, 136, 141, 146, 151, 157, 162, 188, 193, 200, 205, 213, 218, 225,
+      230, 237, 242, 248, 253
+    ]
+  ]
+}

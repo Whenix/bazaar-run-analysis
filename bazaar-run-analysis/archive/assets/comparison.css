@@ -1,0 +1,64 @@
+.run-compare {
+  --compare-ten: #435e88;
+  --compare-under: #946119;
+  margin: 28px 0 32px;
+}
+.compare-head { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 14px; align-items: center; margin-bottom: 13px; }
+.core-portrait { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden;
+  border: 1px solid #bec8b8; border-radius: 6px; background: #e9ebe3; }
+.core-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+.core-caption { position: absolute; inset: auto 0 0; padding: 12px 2px 4px; text-align: center; color: #fff;
+  background: linear-gradient(transparent,#17231ef2); font-size: 13px; font-weight: 650; line-height: 1.25; }
+.core-unknown { color: #778477; font: 400 32px/1 Georgia,serif; }
+.core-fallback-name { padding: 5px; font-size: 13px; font-weight: 650; text-align: center; }
+.compare-head h2 { font: 700 27px/1.3 "Songti SC","SimSun",serif; }
+.compare-context { margin: 4px 0; font-size: 14px; }
+.compare-note, .compare-empty { color: var(--muted); font-size: 12px; }
+.compare-note { margin-top: 4px; }
+.compare-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+.compare-block { min-width: 0; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: var(--panel); }
+.compare-block h3 { margin: 0; padding: 9px 12px; background: #e8ede1; font-size: 16px; }
+.compare-block .compare-empty { padding: 10px 12px; }
+.compare-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; }
+.compare-table th, .compare-table td { padding: 6px 8px; border-top: 1px solid #e0e4d7; text-align: right; line-height: 1.25; }
+.compare-table thead th { padding-block: 5px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.compare-table th:first-child { width: 34%; text-align: left; }
+.compare-table th:last-child { width: 16%; }
+.compare-table small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
+.compare-table .compare-entity { padding: 4px; }
+.compare-entity > :is(a,span) {
+  display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: 6px; align-items: center; min-height: 46px; padding: 3px 6px; border-radius: 5px;
+  background: #f1f1e9; color: var(--ink); text-decoration: none;
+}
+.compare-entity.chosen > :is(a,span) { background: #e5efe3; }
+.compare-entity.chosen small { color: #315c45; }
+.compare-entity b { display: block; overflow-wrap: anywhere; line-height: 1.25; }
+.compare-entity a:hover b, .compare-entity a:focus-visible b { text-decoration: underline; text-underline-offset: 2px; }
+.compare-portrait, .compare-no-art { grid-row: span 2; width: 43px; height: 43px; object-fit: contain; }
+.compare-no-art { display: grid; place-items: center; color: var(--muted); }
+.compare-ratio { grid-column: 2; justify-self: end; align-self: end; color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.1; text-decoration: none; white-space: nowrap; }
+.compare-picks, .compare-ten { color: var(--compare-ten); }
+.compare-under { color: var(--compare-under); }
+.compare-meter { display: block; height: 3px; margin: 3px 0; border-radius: 2px; background: #e1e5d9; }
+.compare-meter i { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.compare-delta { font-weight: 650; white-space: nowrap; }
+.compare-skipped { border-top: 1px solid var(--line); }
+.compare-skipped summary { padding: 8px 12px; color: var(--green); cursor: pointer; font-size: 12px; }
+.compare-skipped summary:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
+@media (max-width: 880px) {
+  .compare-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 520px) {
+  .run-compare { margin: 20px 0 24px; }
+  .compare-head { grid-template-columns: 72px minmax(0,1fr); gap: 9px; }
+  .core-caption { font-size: 11px; }
+  .compare-head h2 { font-size: 23px; }
+  .compare-context { font-size: 12px; }
+  .compare-note { font-size: 11px; }
+  .compare-table { font-size: 13px; }
+  .compare-table th, .compare-table td { padding-inline: 3px; }
+  .compare-table th:first-child { width: 32%; }
+  .compare-table th:last-child { width: 18%; }
+  .compare-entity > :is(a,span) { column-gap: 4px; padding: 2px 3px; }
+  .compare-portrait, .compare-no-art { width: 33px; height: 36px; }
+}

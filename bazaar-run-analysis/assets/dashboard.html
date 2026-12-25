@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大巴扎分析</title>
+<style id="hub-style">
+#bazaar-hub-nav{position:relative;z-index:3;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;margin:0;padding:10px 18px;background:#203b32;color:#fffdf4;font:15px/1.5 "Microsoft YaHei UI",sans-serif;border-bottom:1px solid #668175}
+#bazaar-hub-nav .hub-brand{font-family:Georgia,"Songti SC","SimSun",serif;font-size:21px;font-weight:700;letter-spacing:.07em;color:#fff9e9;margin-right:12px}
+#bazaar-hub-nav .hub-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#bazaar-hub-nav a{font:inherit;text-decoration:none;padding:6px 12px;border-radius:5px;color:#e5ece6;background:none}
+#bazaar-hub-nav a[aria-current=page],#bazaar-hub-nav a:hover{background:#f4f2df;color:#203b32}
+#bazaar-hub-nav select{box-sizing:border-box;color:#ecf2e9;background:#2c493f;border:1px solid #789084;border-radius:5px;max-width:215px;padding:6px 8px;font:13px/1.4 inherit}
+#hub-reviews{display:flex;gap:10px;align-items:center;justify-content:center;background:#e8eee4;padding:8px 12px;font-size:14px}
+#hub-reviews select{min-width:0;max-width:70%;padding:5px;color:#203b32;border:1px solid #91aa97;border-radius:5px;font:inherit}
+@media(max-width:450px){#bazaar-hub-nav .hub-links a{padding:5px 6px;font-size:13px}}
+@media(max-width:680px){#bazaar-hub-nav{justify-content:flex-start;gap:6px;padding:8px 12px}#bazaar-hub-nav .hub-brand{font-size:18px}#bazaar-hub-nav .hub-links{order:3;width:100%}#bazaar-hub-nav select{margin-left:auto;max-width:42vw}}
+</style></head><body><p id="load-state">正在打开大巴扎分析…</p>
+<script type="application/json" id="hub-data">__HUB_DATA__</script>
+<script>
+async function openDashboard(){
+  const panels=JSON.parse(document.querySelector('#hub-data').textContent), query=new URLSearchParams(location.search);
+  const active=query.get('view')||'route', requested=query.get('run');
+  const reviewed=Object.keys(panels.reviews).reverse();
+  const run=requested || reviewed[0];
+  const review=active==='reviews' && Object.hasOwn(panels.reviews,run);
+  const name=review?panels.reviews[run]:query.get('topic');
+  const topic=active==='topic' && Object.hasOwn(panels.topics,name);
+  const section=review?'reviews':topic?'topic':(['route','daily','coach','meta'].includes(active)?active:'route');
+  const encoded=review||topic?panels.topics[name]:panels[section];
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  let markup=await new Response(stream).text();
+  if(!/<\/head>/i.test(markup) || !/<body(?:\s[^>]*)?>/i.test(markup)){
+    markup='<!doctype html>'+new DOMParser().parseFromString(markup,'text/html').documentElement.outerHTML;
+  }
+  const nav=document.createElement('nav');nav.id='bazaar-hub-nav';nav.setAttribute('aria-label','大巴扎分析');
+  const brand=document.createElement('strong');brand.className='hub-brand';brand.textContent='大巴扎分析';nav.append(brand);
+  const links=document.createElement('div');links.className='hub-links';nav.append(links);
+  for(const [key,label] of [['route','路线复盘'],['daily','逐日攻防'],['reviews','复盘建议'],['coach','抓取分析'],['meta','Meta 图册']]){
+    if(key==='reviews' && !reviewed.length)continue;
+    const a=document.createElement('a');a.href='?view='+key;a.textContent=label;
+    if(key==='route' && review)a.href+='&run='+encodeURIComponent(run);
+    if(key==='reviews'){
+      const match=topic?reviewed.find(id=>panels.reviews[id]===name):requested || (section==='route'?panels.current:null);
+      if(reviewed.includes(match))a.href+='&run='+encodeURIComponent(match);
+    }
+    if(section===key)a.setAttribute('aria-current','page');links.append(a);
+  }
+  if(Object.keys(panels.topics).length){
+    const menu=document.createElement('select');menu.id='hub-topics';menu.setAttribute('aria-label','专题复盘');
+    menu.add(new Option('专题复盘','',true,!topic));menu.options[0].disabled=true;
+    for(const title of Object.keys(panels.topics)){
+      const opt=new Option(title,title);if(topic && title===name)opt.setAttribute('selected','');menu.add(opt);
+    }
+    menu.setAttribute('onchange',"location.search=new URLSearchParams({view:'topic',topic:this.value}).toString()");
+    nav.append(menu);
+  }
+  let picker='';
+  if(review && reviewed.length>1){
+    const label=document.createElement('label');label.id='hub-reviews';label.textContent='已复盘对局';
+    const select=document.createElement('select');
+    for(const id of reviewed)select.add(new Option(panels.reviews[id],id,id===run,id===run));
+    select.setAttribute('onchange',"location.search=new URLSearchParams({view:'reviews',run:this.value}).toString()");
+    label.append(select);picker=label.outerHTML;
+  }
+  const style=document.getElementById('hub-style').outerHTML;
+  const pane=markup.replace(/<\/head>/i,()=>style+'</head>')
+    .replace(/<body(?:\s[^>]*)?>/i,tag=>tag+nav.outerHTML+picker);
+  document.open();document.write(pane);document.close();
+}
+window.addEventListener('DOMContentLoaded',()=>openDashboard().catch(e=>{
+  const status=document.querySelector('#load-state');if(status)status.textContent='页面未能打开：'+e.message;
+}),{once:true});
+</script></body></html>

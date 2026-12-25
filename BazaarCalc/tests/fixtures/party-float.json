@@ -1,0 +1,263 @@
+{
+  "pieces": [
+    [
+      "matchbox",
+      "silver",
+      {
+        "cd": 4.85,
+        "crit": 2,
+        "multi": 1,
+        "burn": 14
+      }
+    ],
+    [
+      "stress-ball",
+      "silver",
+      {
+        "cd": 2.91,
+        "crit": 12,
+        "shield": 102,
+        "multi": 1
+      }
+    ],
+    [
+      "wallace",
+      "gold",
+      {
+        "cd": 2.91,
+        "crit": 10,
+        "shield": 85,
+        "multi": 1
+      }
+    ],
+    [
+      "wand",
+      "diamond",
+      {
+        "cd": 5.82,
+        "crit": 0,
+        "multi": 1
+      }
+    ],
+    [
+      "power-bank",
+      "gold",
+      {
+        "cd": 3.88,
+        "crit": 0,
+        "multi": 1
+      }
+    ],
+    [
+      "armored-core",
+      "diamond",
+      {
+        "cd": 4.85,
+        "crit": 12,
+        "shield": 202,
+        "poison": 30,
+        "multi": 1
+      },
+      "Toxic"
+    ],
+    [
+      "party-float",
+      "diamond",
+      {
+        "cd": 3.88,
+        "crit": 0,
+        "shield": 145,
+        "poison": 15,
+        "multi": 1
+      },
+      "Toxic"
+    ]
+  ],
+  "cfg": {
+    "hp": 11488,
+    "seconds": 16,
+    "maxHp": 9219,
+    "startRegen": 53,
+    "slows": [
+      [111, 5, 10],
+      [111, 6, 10],
+      [116, 0, 10],
+      [116, 0, 10],
+      [121, 1, 10],
+      [121, 6, 10],
+      [126, 3, 10],
+      [126, 5, 10],
+      [141, 2, 10],
+      [146, 0, 10],
+      [151, 4, 10],
+      [211, 6, 10],
+      [211, 2, 10],
+      [216, 4, 10],
+      [216, 4, 10],
+      [221, 6, 10],
+      [221, 4, 10],
+      [226, 1, 10],
+      [226, 1, 10],
+      [241, 5, 10],
+      [246, 0, 10],
+      [251, 1, 10],
+      [302, 3, 10],
+      [311, 3, 10],
+      [311, 6, 10],
+      [316, 6, 10],
+      [316, 0, 10]
+    ],
+    "skills": [
+      ["toughness", "bronze"],
+      ["initial-dose", "bronze"],
+      ["fiery", "bronze"],
+      ["defense-grid", "bronze"],
+      ["frostfire", "silver"],
+      ["trained", "silver"],
+      ["artillery-spotter", "silver"],
+      ["warm-hugs", "silver"],
+      ["critical-protector", "silver"],
+      ["guardians-fury", "silver"],
+      ["liquid-cooled", "gold"],
+      ["juggler", "diamond"],
+      ["well-oiled-machine", "diamond"]
+    ],
+    "skillTargets": {
+      "well-oiled-machine": [5, 0, 1, 6, 0, 3, 4, 5, 6, 6, 2, 2, 1, 1, 3, 6, 4, 0, 1, 1, 3]
+    },
+    "flyingOrder": [2, 1, 3, 0, 6, 5, 4],
+    "replayTiming": true,
+    "criticalUses": [[], [5, 7], [2], [], [], [3, 14], []],
+    "opponentEvents": [
+      [80, "regen", 32],
+      [100, "regen", 32],
+      [110, "heal", 700],
+      [110, "shield", 700],
+      [111, "shield", 1723],
+      [115, "heal", 700],
+      [115, "shield", 700],
+      [120, "regen", 32],
+      [120, "heal", 350],
+      [120, "shield", 350],
+      [125, "heal", 350],
+      [125, "shield", 350],
+      [140, "regen", 32],
+      [140, "heal", 2758],
+      [145, "heal", 1379],
+      [150, "heal", 1379],
+      [160, "regen", 32],
+      [180, "regen", 32],
+      [200, "regen", 32],
+      [210, "heal", 350],
+      [210, "shield", 350],
+      [215, "heal", 350],
+      [215, "shield", 350],
+      [220, "regen", 32],
+      [220, "heal", 700],
+      [220, "shield", 700],
+      [225, "heal", 350],
+      [225, "shield", 350],
+      [240, "regen", 32],
+      [240, "heal", 1379],
+      [245, "heal", 1379],
+      [250, "heal", 1379],
+      [260, "regen", 32],
+      [280, "regen", 32],
+      [300, "regen", 32],
+      [310, "heal", 700],
+      [310, "shield", 700],
+      [315, "heal", 700],
+      [315, "shield", 700],
+      [320, "regen", 32],
+      [320, "heal", 350],
+      [320, "shield", 350]
+    ],
+    "incomingEvents": [
+      [118, "damage", 190],
+      [160, "poison", 552],
+      [180, "poison", 552],
+      [196, "damage", 750],
+      [200, "poison", 552],
+      [220, "poison", 552],
+      [240, "poison", 552],
+      [260, "poison", 966],
+      [280, "poison", 966],
+      [294, "damage", 1470],
+      [300, "poison", 966],
+      [320, "poison", 966]
+    ],
+    "deathSave": 1379
+  },
+  "enemySkills": [
+    ["critical-aid", "bronze"],
+    ["peaceful-eye", "bronze"],
+    ["backroom-dealings", "silver"],
+    ["first-responder", "silver"],
+    ["defense-grid", "silver"],
+    ["hypnotic-drain", "diamond"],
+    ["growth-spurt", "gold"],
+    ["shield-bash", "gold"],
+    ["huge-healer", "diamond"]
+  ],
+  "enemy": [
+    [
+      "integrated-hud",
+      "diamond",
+      {
+        "multi": 1
+      }
+    ],
+    [
+      "uwashiwali-bird",
+      "gold",
+      {
+        "cd": 5.0,
+        "crit": 40,
+        "shield": 350,
+        "multi": 4,
+        "heal": 350
+      }
+    ],
+    [
+      "vineyard",
+      "gold",
+      {
+        "cd": 5.0,
+        "crit": 10,
+        "poison": 138,
+        "multi": 3,
+        "heal": 1379
+      }
+    ],
+    [
+      "luxury-tents",
+      "gold",
+      {
+        "multi": 1,
+        "heal": 1379
+      }
+    ],
+    [
+      "golf-clubs",
+      "gold",
+      {
+        "cd": 4.9,
+        "crit": 0,
+        "damage": 30,
+        "multi": 1
+      }
+    ]
+  ],
+  "uses": [
+    [66, 83, 91, 106, 121, 136, 151, 161, 176, 191, 206, 213, 226, 241, 256, 267, 281, 294, 306, 318],
+    [59, 83, 127, 151, 193, 213, 257, 267, 299, 318],
+    [59, 83, 130, 151, 198, 213, 254, 267, 304, 318],
+    [82, 150, 212, 266, 317],
+    [78, 107, 151, 211, 236, 267, 316],
+    [66, 83, 95, 108, 123, 139, 152, 162, 177, 198, 208, 213, 223, 237, 248, 266, 271, 281, 296, 311, 318],
+    [
+      61, 80, 90, 105, 123, 139, 152, 167, 180, 193, 203, 213, 218, 228, 238, 248, 261, 267, 276, 286, 296,
+      306, 316
+    ]
+  ]
+}

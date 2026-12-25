@@ -1,0 +1,53 @@
+# 大巴扎分析 · bazaar-run-analysis
+
+这是一个在 Windows 上复盘《大巴扎》（The Bazaar）的 Codex 技能。它读取本机战绩，把对局路线、商店选择和每天的攻防表现汇总到一张网页里。想知道换个摆位能不能赢，也可以把阵容放进离线计算器，比较换位前后的伤害、护盾和回血。
+
+**[下载 Windows 版 ZIP](https://github.com/Whenix/bazaar-run-analysis/archive/refs/heads/main.zip)**。解压后直接打开 `BazaarCalc\大巴扎伤害计算器.html`，可以按名称试摆。公开包不含卡图、技能图标和截图识别数据。需要看图或导入截图时，请按下面的步骤安装。
+
+## 安装技能
+
+1. 在 Windows 上安装 Codex 和 64 位 Python 3.11 或更高版本。
+2. 在 Bazaar++ 中找到「游戏资产」。如果已经显示「与游戏一致」，可以直接安装。否则先点「重新生成」，等生成完成。
+3. 解压整个 ZIP，双击根目录的 `安装.cmd`。首次安装需要联网下载 Python 依赖和自动试算用的 Chromium。安装器会从本机 Bazaar++ 缓存读取图片，按模板 ID 生成带图的离线计算器。
+4. 看到「安装完成」后重启 Codex，在新对话中输入「用 $bazaar-run-analysis 打开离线计算器」。也可以直接打开 `%USERPROFILE%\巴扎精通录\BazaarCalc\大巴扎伤害计算器.html`。
+
+技能、归档脚本和计算器配套使用。只复制 `SKILL.md` 会缺少运行文件。安装位置、游戏目录设置和版本更新步骤见[安装说明](安装说明.txt)。
+
+## 更新卡图
+
+游戏更新后，先在 Bazaar++ 重新生成游戏资产，再双击 `%USERPROFILE%\巴扎精通录\BazaarCalc\更新卡图.cmd`，重新打开安装目录中的计算器。这个操作只更新图片和识图数据，不改变物品数值或模拟规则。
+
+安装器读取 `%LOCALAPPDATA%\BazaarPlusPlusInstaller\card-catalog\index.json` 和对应的 WebP 文件。缓存缺失时仍可安装，首次使用无图版时只能手动试摆。个别文件缺失时优先保留上次生成的图片。图片生成后内嵌在本机 HTML 中，断网也能用。
+
+## 复盘第一局
+
+先用 BazaarPlusPlus 记录一局完整结算，再告诉 Codex「用 $bazaar-run-analysis 更新战绩」。生成的首页在 `%USERPROFILE%\巴扎精通录\大巴扎分析.html`。如果没有找到游戏，把包含 `TheBazaar.exe` 的文件夹路径写入 `%USERPROFILE%\巴扎精通录\游戏目录.txt`，再更新一次。
+
+可以接着这样问。
+
+- 用 $bazaar-run-analysis 复盘最近一局的最后一战，看看我输在伤害还是防御。
+- 用 $bazaar-run-analysis 看最近 50 局杜利排位，第 8 天赢下对战通常需要多少 DPS？
+- 用 $bazaar-run-analysis 按这张截图试摆，交换左右两件物品，对比击败时间和承伤。
+
+当前版本收录北京时间 2026 年 12 月 22 日 23 时起开局的对局。逐日攻防需要杜利排位回放，十胜阵容图册需要终战开场快照和本机游戏素材。缺少记录时，统计只覆盖可用样本。
+
+## 数据和隐私
+
+战绩库、生成的战报和浏览器登录状态留在本机。生成战绩页后，官网评价服务在 `127.0.0.1:47631` 接收页面请求。查询官网评价会访问 BazaarPlusPlus，个人评价可能需要在专用 Chrome 窗口登录。安装器不会注册计划任务。
+
+提交问题时请用虚构局号和最小示例。请勿上传安装后生成的带图 HTML、游戏资产缓存、战绩数据库、战报、登录信息或含有个人信息的截图。
+
+## 维护和测试
+
+[技能入口](bazaar-run-analysis/SKILL.md)列出了各项分析的用法。[归档程序](bazaar-run-analysis/archive/scripts/)负责收录和发布战报，[计算器源码](BazaarCalc/src/)和[测试样例](BazaarCalc/tests/)用于核对模拟结果。独立 HTML 内嵌了脚本和素材，修改源码后需要另行核对打包页面。
+
+在仓库根目录用 PowerShell 运行下面的测试。前两条使用安装器创建的 Python 环境，最后一条需要支持 JSON 模块导入属性的 Node.js。
+
+```powershell
+$python = "$HOME\巴扎精通录\.venv\Scripts\python.exe"
+& $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\tests\coach
+& $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\archive\tests -p test_sync_history.py
+node --test .\BazaarCalc\tests\skills.test.mjs
+```
+
+这是非官方玩家工具。计算器中的游戏数据来自游戏缓存和 BazaarPlusPlus。卡图和技能图标由 Bazaar++ 从用户本机的游戏文件生成，游戏内容归 Tempo 所有。

@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抓取分析 · 大巴扎分析</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#213b30;font:16px/1.65 "Microsoft YaHei UI",sans-serif}main{max-width:1040px;margin:auto;padding:32px 24px 80px}h1,h2{font-family:Georgia,"SimSun",serif}h1{font-size:34px;margin:0 0 16px}h2{font-size:23px;margin:28px 0 7px}form{padding:18px 20px;background:white;border:1px solid #ced7ca;border-radius:10px}label{display:block;font-weight:650;margin:0 0 6px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input[type=text]{flex:1;min-width:min(100%,220px);border:1px solid #aab8a9;border-radius:6px;padding:9px;font:inherit}button,.upload{display:inline-flex;align-items:center;font:inherit;line-height:1.5;cursor:pointer;padding:8px 13px;border:1px solid #56715e;border-radius:6px;background:#294d3c;color:white}.upload{margin:0;background:#fff;color:#294d3c;font-weight:400}.upload:focus-within{outline:2px solid #936c28}.upload input{position:absolute;width:1px;height:1px;opacity:0}a{color:#315c46}p{margin:8px 0}.sub{font-size:14px;color:#506458}#review-status{color:#754719}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px;background:#fff}th,td{padding:9px;text-align:left;border-bottom:1px solid #dce2d8}th{background:#eef1e8}.loss{color:#9b462d;font-weight:700}[hidden]{display:none!important}
+</style></head><body><main><h1>官网抓取分析</h1>
+<form id="fetch-form"><label for="target">战绩局号或官网分享链接</label><div class="row"><input type="text" id="target" required autocomplete="off"><button id="fetch" type="submit">抓取复盘</button><label class="upload">导入官网 JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
+<p class="sub" id="local-run"></p><a class="sub" id="official" target="_blank" rel="noreferrer">打开本局官网评价 JSON</a></form>
+<p id="review-status" role="status"></p><button type="button" id="login" hidden>打开专用登录窗口并抓取</button><section id="last" hidden><h2>十胜概率跌幅</h2><a id="source" rel="noreferrer" target="_blank">该局官网记录</a><p id="counts"></p><div class="scroll"><table><thead><tr><th>时点</th><th>实际选择</th><th>AI 一选</th><th>十胜概率</th><th>跌幅</th><th>站方评价</th></tr></thead><tbody id="drops"></tbody></table></div></section>
+<p id="empty" class="sub">抓取或导入后，这里会列出官网记录的每次十胜概率下跌。</p>
+<section id="previous" hidden><h2>已收录的单局点评</h2><a id="commentary"></a></section>
+</main><script type="application/json" id="coach-data">__COACH_DATA__</script><script>
+const data=JSON.parse(document.getElementById('coach-data').textContent), $=id=>document.getElementById(id);
+$('local-run').textContent='本机最近结算：'+data.ended+' · '+data.wins+' 胜';$('target').value=data.id;
+function officialLink(){
+  const q=$('target').value.trim(), id=/^[0-9a-f-]{36}$/i.test(q)?q:/^https:\/\/bazaarplusplus\.com\/records\/([a-z0-9_:-]+)(?:[/?#]|$)/i.exec(q)?.[1];
+  $('official').hidden=!id;if(id)$('official').href='https://bazaarplusplus.com/api/runs/'+encodeURIComponent(id)+'/review';
+}
+officialLink();$('target').addEventListener('input',officialLink);
+if(data.previous){$('previous').hidden=false;$('commentary').href='?'+new URLSearchParams({view:'topic',topic:data.previous});$('commentary').textContent=data.previous;}
+function show(result){
+  $('source').href=result.source;$('source').textContent=result.source;
+  $('counts').textContent=result.total+' 步，'+result.missing+' 步未给出概率变化，已评分步骤中有 '+result.rows.length+' 次下跌。';
+  const body=$('drops');body.replaceChildren();
+  for(const r of result.rows){
+    const tr=document.createElement('tr');
+    for(const [i,t] of ['第 '+r.day+' 天 · 第 '+r.hour+' 小时',r.picked||r.kind,r.first||'—',r.before==null?'—':r.before+'% → '+r.after+'%','−'+r.drop+'%',[r.tag,r.reason].filter(Boolean).join(' · ')||'—'].entries()){
+      const td=document.createElement('td');td.textContent=t;if(i===4)td.className='loss';tr.append(td);
+    }body.append(tr);
+  }
+  $('last').hidden=false;$('empty').hidden=true;
+}
+if(data.result)show(data.result);
+async function requestReview(review,login=false){
+  const target=$('target').value.trim();if(!target){$('target').reportValidity();return;}
+  $('fetch').disabled=true;$('upload').disabled=true;$('login').hidden=true;$('review-status').textContent=login?'在专用窗口登录后，关闭该窗口即可继续抓取。':'正在读取评价…';
+  try{
+    const response=await fetch('http://127.0.0.1:'+data.port+'/review',{method:'POST',headers:{'Content-Type':'application/json','X-Bazaar-Key':data.key},body:JSON.stringify({target,review,login})});
+    if(response.status===401)$('login').hidden=false;
+    const value=await response.json();if(!response.ok)throw Error(value.error||'抓取失败');
+    show(value);$('review-status').textContent='已保存这份官网评价。';
+  }catch(e){$('review-status').textContent=e instanceof TypeError?'未连上本机抓取服务。请在本机打开报告，并允许浏览器访问本地网络。':e.message;}
+  finally{$('fetch').disabled=false;$('upload').disabled=false;}
+}
+$('fetch-form').addEventListener('submit',e=>{e.preventDefault();requestReview();});
+$('login').addEventListener('click',()=>requestReview(undefined,true));
+$('upload').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{if(f.size>8*1024*1024)throw Error('文件超过 8 MB。');await requestReview(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));}
+  catch(err){$('review-status').textContent=err instanceof SyntaxError?'文件不是有效的 JSON。':err.message;}
+  finally{e.target.value='';}
+});
+</script></body></html>

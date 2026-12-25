@@ -1,0 +1,4 @@
+interface:
+  display_name: "大巴扎分析"
+  short_description: "对照逐日 DPS 和防御中位数，复盘胜负、路线、经济和官网评价，整理十胜阵容，试摆换件"
+  default_prompt: "用 $bazaar-run-analysis 复盘我最近一局的最后一战，核对双方技能，再试算换位后的伤害和防御。"

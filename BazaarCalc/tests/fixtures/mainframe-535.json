@@ -1,0 +1,80 @@
+{
+  "pieces": [
+    ["the-core", "diamond", { "damage": 312, "crit": 96, "cd": 3.48 }],
+    ["blu-b33tl3", "diamond", { "cd": 5.22 }],
+    ["monitor-lizard", "diamond", { "poison": 29, "regen": 31, "cd": 1.679 }, "Mossy"],
+    ["yeti-crab", "gold", { "cd": 4.35 }],
+    ["cobweb-chibi", "diamond", { "cd": 3.48 }],
+    ["snow-wisp", "diamond", { "heal": 90, "cd": 3.48 }],
+    ["dooltron-mainframe", "diamond", {}, "Heavy"]
+  ],
+  "cfg": {
+    "seconds": 5.35,
+    "maxHp": 7650,
+    "startRegen": 42,
+    "hp": 6550,
+    "skills": [
+      ["initial-dose", "bronze"],
+      ["immolating-spark", "bronze"],
+      ["library-arsonist", "legendary"],
+      ["balanced-friendship", "silver"],
+      ["paralytic-poison", "silver"],
+      ["quick-freeze", "silver"],
+      ["inspired-rage", "diamond"],
+      ["thick-hide", "diamond"],
+      ["fairy-haze", "gold"],
+      ["friendzone", "diamond"],
+      ["liquid-cooled", "diamond"],
+      ["master-sniper", "diamond"]
+    ],
+    "replayTiming": true,
+    "criticalUses": [[1, 2, 3, 4, 5, 7, 8], [], [], [], [], [], []],
+    "startPoison": 3,
+    "incomingEvents": [[78, "burnStacks", 20]],
+    "freezes": [[79, 5, 60]],
+    "opponentUses": [79],
+    "controlCounts": [
+      [35, 2],
+      [36, 3],
+      [45, 4],
+      [46, 5],
+      [48, 6],
+      [51, 7],
+      [55, 6],
+      [58, 7],
+      [60, 8],
+      [68, 7],
+      [70, 6],
+      [78, 8],
+      [79, 9],
+      [88, 7],
+      [95, 9],
+      [96, 8],
+      [105, 6]
+    ]
+  },
+  "uses": [
+    [36, 47, 57, 67, 77, 87, 97, 107],
+    [45, 60, 78, 95],
+    [34, 39, 46, 51, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107],
+    [48, 78],
+    [48, 78, 98],
+    [48, 78, 101],
+    []
+  ],
+  "states": [
+    [36, 7650, 0, 5922],
+    [40, 7650, 0, 5893],
+    [47, 7650, 0, 5257],
+    [57, 7650, 0, 4613],
+    [60, 7650, 0, 4390],
+    [67, 7650, 0, 3738],
+    [77, 7650, 0, 3078],
+    [80, 7650, 0, 2559],
+    [87, 7650, 0, 2225],
+    [90, 7635, 0, 2225],
+    [97, 7635, 0, 1549],
+    [100, 7650, 0, 638],
+    [107, 7650, 0, -46]
+  ]
+}

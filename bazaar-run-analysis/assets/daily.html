@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐日攻防 · 大巴扎分析</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c392f;--muted:#51685f;--line:#d5dfd5;--gold:#964921;--green:#006553}
+body{margin:0;background:#f4f4ed;color:var(--ink);font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main{max-width:1130px;margin:auto;padding:22px 24px 38px}
+header,.filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1,p{margin:0}h1{font:700 29px/1.3 "Songti SC",SimSun,serif}
+small,.notes,details{font-size:13px;color:var(--muted)}
+#highlight{border-left:3px solid #b17e36;margin:15px 0 17px;padding:9px 14px;background:#f9edcf;font-size:15px}
+select,button{padding:7px 13px;font:inherit;color:inherit;cursor:pointer;border:1px solid #a7b9af;border-radius:6px;background:#fffef8}
+button[aria-pressed=true]{color:white;background:#285b49;border-color:#285b49}
+button:hover,select:hover{border-color:#285b49}
+button:focus-visible,select:focus-visible{outline:3px solid #bd7c27;outline-offset:2px}
+#side{display:flex;gap:5px;flex-wrap:wrap}
+#counts{margin:8px 0 10px;display:block;font-size:13px;color:var(--muted)}
+.sheet{background:#fffefa;border-radius:9px;border:1px solid #c6d2c8;overflow:clip}
+table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0;width:100%;text-align:right;table-layout:fixed}
+thead{position:sticky;top:0;z-index:1}th{font-weight:600}
+th,td{padding:6px 14px;white-space:nowrap;border-bottom:1px solid #e2e7df}
+thead th{background:#e4eee8;font-size:13px}
+thead tr:first-child th{text-align:center;background:#264c40;color:#fff9e9;font-size:15px;padding:8px}
+thead tr:first-child th:last-child{background:#426859}
+tr>*:first-child{width:8%}tr>*:nth-child(2),tr>*:nth-child(6){border-left:1px solid var(--line)}
+tbody tr:nth-child(even){background:#f5f7f2}
+tbody tr:last-child>*{border-bottom:0}
+tbody th{text-align:center}td{font-size:15px}
+td:nth-child(2),td:nth-child(6){color:var(--muted);font-size:13px}
+td:nth-child(3),td:nth-child(7){color:var(--gold);font-weight:bold}
+td:nth-child(4),td:nth-child(8){color:var(--green);font-weight:bold}
+td:nth-child(3),td:nth-child(4){background:linear-gradient(to left,var(--tint,#b8682516) var(--bar),transparent var(--bar))}
+td:nth-child(4){--tint:#29887319}
+tbody tr:hover{background:#fbefcf}
+.low{font-style:normal;color:#995410;font-size:12px}
+.notes{margin-top:12px}details{margin-top:8px}summary{cursor:pointer;color:var(--ink);font-weight:bold}details p{margin-top:6px}
+@media(max-width:900px){main{padding:16px 12px 32px}th,td{padding:6px}select,button{font-size:14px;padding:7px 10px}}
+@media(max-width:690px){
+main{padding:15px 8px 25px}h1{font-size:24px}#highlight{font-size:14px;margin:10px 0;padding:8px 10px}
+#side{width:100%;gap:3px}button{flex:1;padding:7px 0;font-size:13px}select{width:100%}
+table,thead,tbody{display:block}tr{display:grid;grid-template-columns:12% 21% 21% 23% 23%;align-items:stretch}
+tr>*:first-child{width:auto}thead tr:first-child{display:none}
+thead tr:last-child::before{content:"天";align-self:center;text-align:center;font-size:12px}
+thead tr:last-child{background:#e4eee8}thead th:nth-child(n+5){display:none}
+th,td{font-size:13px;padding:4px 5px}tbody th{grid-row:span 2;align-content:center}
+tbody td:nth-child(-n+5){border-bottom:0}
+tbody td:nth-child(2),tbody td:nth-child(6){font-size:11px}
+tbody td:nth-child(2)::before{content:"参考 "}tbody td:nth-child(6)::before{content:"对照 "}
+thead th:first-child{width:auto}thead th:nth-child(2){border:0}
+}
+</style></head><body>
+<main>
+<header><h1>逐日攻防</h1><small id="stamp"></small></header>
+<p id="highlight"></p>
+<div class="filters">
+<select id="scope" aria-label="对照范围"></select>
+<div id="side" role="group" aria-label="对照方">
+<button data-mode="winner" aria-pressed="true">全部胜方</button><button data-mode="win" aria-pressed="false">我赢时</button>
+<button data-mode="foe" aria-pressed="false">赢我的对手</button><button data-mode="loss" aria-pressed="false">我输时</button>
+</div></div>
+<p aria-live="polite" id="counts"></p>
+<div class="sheet"><table aria-label="各游戏日的实战中位数">
+<thead><tr><th rowspan="2" scope="col">游戏日</th><th colspan="4" scope="colgroup" id="base"></th><th colspan="4" scope="colgroup" id="compare"></th></tr>
+<tr><th>场数</th><th>DPS</th><th>防御/秒</th><th>整场防御</th><th>场数</th><th>DPS</th><th>防御/秒</th><th>整场防御</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p class="notes">各列分别取中位数。<span class="low">*</span> 表示不足 5 场，空缺表示没有可用样本。高爆发和高防御都能赢，两项不必同时达标。</p>
+<details><summary>怎么计算伤害和防御</summary>
+<p>只统计本版本杜利排位已结算局的玩家战，按上海时间选局。同一局同一天只计一次。胜方取该场赢家，我赢时取我方，输时取对手。只有实际打到当天的对局才会计入。</p>
+<p>DPS 按每场直伤、灼烧和剧毒的结算伤害合计除以战斗秒数，含护盾挡下的伤害和致命一击的过量伤害，排除沙暴和可识别的自伤。两边同时叠火毒时按剩余层数比例分摊，同帧新增按施加次数分摊。来源不明的火毒按对方施加估算。</p>
+<p>整场防御等于新获得的护盾加实际回到血条的生命，包括有效治疗、再生和吸血。不计初始生命、溢出治疗或重复挡伤。每场的防御除以实战秒数后再取中位数。火毒、控场、启动时机和血量差都会影响胜负。</p>
+<p id="coverage"></p>
+</details>
+</main>
+<script type="application/json" id="daily-data">__DAILY_DATA__</script>
+<script>
+const data=JSON.parse(document.getElementById('daily-data').textContent);
+const get=id=>document.getElementById(id), total=data.total, scope=get('scope');
+const fmt=n=>Math.round(n).toLocaleString('zh-CN');
+const keys={recent:data.date.slice(5).replace('-','月')+'日未十胜',defeats:'近 '+total.n+' 局中的未十胜',total:'全部排位'};
+for(const [key,label] of Object.entries(keys)){
+  if(data[key].n)scope.add(new Option(label+' · '+data[key].n+' 局',key));
+}
+get('stamp').textContent='杜利排位 · 最近结算 '+(data.ended||'暂无');
+get('base').textContent='取胜参考 · 近 '+total.n+' 局我赢时';
+const maximum=[0,1].map(i=>Math.max(1,...Object.values(total.days).map(r=>r.win?.[i]||0)));
+function cells(n,values,primary){
+  const mark=n>0&&n<5?'<span class="low">*</span>':'';
+  return '<td>'+n+mark+'</td>'+[0,1,2].map(i=>{
+    const bar=primary&&values&&i<2?' style="--bar:'+values[i]/maximum[i]*100+'%"':'';
+    return '<td'+bar+'>'+(values?fmt(values[i]):'·')+'</td>';
+  }).join('');
+}
+function render(){
+  const selected=get('side').querySelector('[aria-pressed=true]'), mode=selected.dataset.mode;
+  const subset=data[scope.value]||total;
+  get('compare').textContent=(keys[scope.value]||'对照')+' · '+selected.textContent;
+  get('counts').textContent='参考取近 '+total.n+' 局的 '+total.wins+' 场个人胜场。对照组共 '+subset.wins+' 胜 '+subset.losses+' 负，当前显示「'+selected.textContent+'」。';
+  const peak=Object.entries(subset.days).filter(([,d])=>d.l).sort((a,b)=>b[1].l-a[1].l||a[1].w-b[1].w)[0];
+  let message='按游戏日查看取胜时的 DPS、每秒防御和整场防御。';
+  if(peak){
+    const [day,r]=peak;
+    message='第 '+day+' 天打了 '+(r.w+r.l)+' 场，输了 '+r.l+' 场。输时中位数是 '+fmt(r.loss[0])+' DPS、每秒防御 '+fmt(r.loss[1])+'。';
+    const ref=total.days[day].win;
+    if(ref)message+='近 '+total.n+' 局赢下这一天时，中位数是 '+fmt(ref[0])+' DPS、每秒防御 '+fmt(ref[1])+'。';
+  }
+  get('highlight').textContent=message;
+  get('rows').innerHTML=Array.from({length:Math.max(0,...Object.keys(total.days).map(Number))},(_,i)=>{
+    const d=i+1,a=total.days[d],b=subset.days[d];
+    const n=!b?0:mode==='winner'?b.w+b.l:mode==='win'?b.w:b.l;
+    return '<tr><th scope="row">'+d+'</th>'+cells(a?.w||0,a?.win,true)+cells(n,b?.[mode],false)+'</tr>';
+  }).join('');
+  function count(group){return (group.wins+group.losses)+' / '+group.expected+' 场可用，其中 '+group.estimated+' 场涉及火毒归属估算'}
+  get('coverage').textContent='近 '+total.n+' 局共 '+count(total)+'。对照组共 '+count(subset)+'。缺回放、开场快照不全或胜负不一致的场次跳过，实战零值照计。每次收录后重新计算，已打开的页面刷新即可看到。';
+}
+scope.addEventListener('change',render);
+for(const button of get('side').querySelectorAll('button'))button.onclick=()=>{
+  for(const b of get('side').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
+  render();
+};
+render();
+</script></body></html>
