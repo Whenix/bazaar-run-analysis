@@ -842,6 +842,17 @@ footer,
   font-size: 12px;
   color: var(--sub);
 }
+.board-note, .board-note .tools {
+  flex-wrap: wrap;
+}
+.board-note .tools {
+  justify-content: end;
+  margin-left: auto;
+  gap: 4px;
+}
+.board-note .tools button {
+  padding-inline: 8px;
+}
 #hint {
   display: flex;
   align-items: center;
@@ -2569,7 +2580,9 @@ dialog.wide:has(#collection) {
    <span class="muted" id="hint"></span>
    <button id="jump-comparison" type="button" class="plain" aria-controls="comparison" hidden></button>
    <div class="tools">
-    <button type="button" id="undo" class="plain" data-icon="undo">撤销</button>
+    <button type="button" id="lineup-files" class="plain" aria-haspopup="dialog">阵容文件</button>
+    <button type="button" id="undo" class="plain" data-icon="undo" title="撤销上一步 (Ctrl+Z)">撤销</button>
+    <button type="button" id="redo" class="plain" data-icon="redo" title="重做 (Ctrl+Y)">重做</button>
     <button type="button" id="clear" class="plain" data-icon="trash" title="清空上阵物品和技能，保留背包与快照">清空摆盘</button>
    </div>
   </div>
@@ -5314,8 +5327,11 @@ function skillText(item, tier) {
     .join(' · ');
 }
 
+function searchText(text) {
+  return text.toLowerCase().replaceAll('回血', '治疗').replaceAll('直伤', '伤害').replaceAll('中毒', '剧毒');
+}
 function skillChoices(query, tier, onlySupported, maxHp) {
-  const words = query.trim().toLowerCase().replaceAll('回血', '治疗').replaceAll('直伤', '伤害').split(/\s+/);
+  const words = searchText(query.trim()).split(/\s+/);
   const selected = [];
   for (const item of skillIndex.values()) {
     if (tier && !Object.hasOwn(item.levels, tier)) continue;
@@ -5323,7 +5339,7 @@ function skillChoices(query, tier, onlySupported, maxHp) {
       skillText(item, level),
       ...item.levels[level].map(([en]) => en),
     ]);
-    const text = [item.name, item.en, item.id, ...descriptions].join(' ').toLowerCase();
+    const text = searchText([item.name, item.en, item.id, ...(item.heroes || []).flatMap(h => [h, heroes[h]]), ...descriptions].join(' '));
     if (words.every((word) => text.includes(word)))
       selected.push([item.id, tier || Object.keys(item.levels)[0]]);
   }
@@ -5773,6 +5789,7 @@ const symbols = {
   edit: 'm15 5 4 4m-16 12 5-1L21 7l-4-4L4 16Z',
   plus: 'M12 5v14M5 12h14',
   undo: 'M8 4 3 9l5 5M4 9h10a7 7 0 0 1 0 14',
+  redo: 'M16 4l5 5-5 5M20 9H10a7 7 0 0 0 0 14',
   info: 'M12 11v6m0-10v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
   trash: 'M3 6h18m-13 0V3h8v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   upload: 'M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5M12 3v13m-6-7 6-6 6 6',
@@ -5864,8 +5881,8 @@ let board = asBoard('dooley'),
   snapshot = null,
   selectedBag = -1,
   comparisonResult,
-  demo = true,
-  undo = null;
+  demo = true;
+const past = [], future = [];
 const cfg = {
   seconds: 30,
   hp: 2500,
@@ -5947,25 +5964,25 @@ try {
 } catch {
   /* A browser may disable file storage. */
 }
+function packedLineup() {
+  return {
+    ...packCards(board),
+    bag: packCards(bag),
+    snapshot: snapshot && {
+      ...packCards(snapshot.board),
+      bag: packCards(snapshot.bag),
+      demo: snapshot.demo,
+      skills: snapshot.skills,
+      inactive: snapshot.inactive,
+    },
+    demo,
+    cfg: Object.fromEntries(Object.keys(defaults).map(key => [key, cfg[key]])),
+  };
+}
 function remember() {
   if (dayBoard) return;
   try {
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        ...packCards(board),
-        bag: packCards(bag),
-        snapshot: snapshot && {
-          ...packCards(snapshot.board),
-          bag: packCards(snapshot.bag),
-          demo: snapshot.demo,
-          skills: snapshot.skills,
-          inactive: snapshot.inactive,
-        },
-        demo,
-        cfg,
-      }),
-    );
+    localStorage.setItem(storageKey, JSON.stringify(packedLineup()));
   } catch {
     notify('浏览器未允许保存，当前页面仍可使用');
   }
@@ -5975,9 +5992,27 @@ function remember() {
 function lineupState() {
   return { board, bag, demo, comparingDay, skills: cfg.skills, inactive: cfg.inactive };
 }
+function editState() {
+  return { ...lineupState(), snapshot, cfg: { ...cfg } };
+}
 function keepUndo() {
-  undo = { ...lineupState(), snapshot, cfg: { ...cfg } };
+  past.push(editState());
+  if (past.length > 30) past.shift();
+  future.length = 0;
   selectedBag = -1;
+}
+function restoreEdit(saved) {
+  ({ board, bag, demo, comparingDay, snapshot } = saved);
+  Object.assign(cfg, saved.cfg);
+  selectedBag = -1;
+  hidden.delete('snapshot');
+  refresh();
+  remember();
+}
+function stepEdit(from, to) {
+  if (!from.length) return;
+  to.push(editState());
+  restoreEdit(from.pop());
 }
 function change(next, sample = false, selected = sample ? [] : null, reserve = bag) {
   if (used(next) > 10) {
@@ -6126,6 +6161,12 @@ $('bag-add').onclick = () => catalog(-1, true);
 $('cancel-swap').onclick = () => selectBag(-1);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selectedBag !== -1 && !$('modal').open) selectBag(-1);
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || $('modal').open ||
+      e.target.closest('input,textarea,select,[contenteditable]')) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  e.preventDefault();
+  $(key === 'y' || e.shiftKey ? 'redo' : 'undo').click();
 });
 function itemCard(p, attributes, multi) {
   if (p.item.gap)
@@ -6186,7 +6227,8 @@ function renderBoard() {
   $('clear').disabled = !n && !cfg.skills.length;
   $('snapshot').disabled = !board.some((p) => !p.item.gap);
   $('snapshot').lastChild.textContent = snapshot ? '更新快照' : '拍快照';
-  $('undo').disabled = !undo;
+  $('undo').disabled = !past.length;
+  $('redo').disabled = !future.length;
   const full = n >= 10 && !board.some((p) => p.item.gap);
   $('add').textContent = full ? '替换物品' : '添加物品';
   $('add').insertAdjacentHTML('afterbegin', icon(full ? 'move' : 'plus'));
@@ -6389,7 +6431,7 @@ function showSkillCatalog(index = -1) {
   show(
     current ? `更换技能 · ${html(skillIndex.get(current[0]).name)}` : '添加技能',
     `<div class="tools skill-picker">
-      <input id="skill-search" type="search" placeholder="搜索中英文名或技能效果" aria-label="搜索技能">
+      <input id="skill-search" type="search" placeholder="英雄、技能名或效果，空格组合" aria-label="搜索技能">
       <select id="skill-tier" aria-label="技能品质">${options({ '': '全部品质', ...tiers })}</select>
       <label><input type="checkbox" id="skill-supported">隐藏未模拟</label>
     </div>
@@ -6935,6 +6977,20 @@ const catalogEffects = {
   crit: '暴击',
   multicast: '多重释放',
 };
+const itemSearch = new Map();
+function matchesItem(item, words, tier) {
+  if (!words.length) return true;
+  const key = item.id + ':' + tier;
+  if (!itemSearch.has(key)) {
+    const levels = tier ? [item.levels[tier]] : Object.values(item.levels);
+    const effects = levels.flatMap(v => v.effects.flatMap(row => [row[1], effectText(row)]));
+    itemSearch.set(key, searchText([
+      item.name, item.en, item.id, item.hero, heroes[item.hero], item.size + '格',
+      ...item.tags.flatMap(t => [t, itemTypes[t]]), ...item.merchants, ...effects,
+    ].join(' ')));
+  }
+  return words.every(word => itemSearch.get(key).includes(word));
+}
 function catalog(index, toBag = false) {
   const replacing = index >= 0;
   const slot = replacing ? index : board.length;
@@ -6949,7 +7005,7 @@ function catalog(index, toBag = false) {
     `<div id="collection">
       <aside id="item-filters">
         <div class="row"><h3>筛选</h3><button class="plain" id="clear-filters">重置</button></div>
-        <input id="search" placeholder="搜索中英文物品名或商人" type="search" aria-label="搜索物品或商人">
+        <input id="search" placeholder="名称、英雄、效果等，空格组合" type="search" aria-label="搜索物品或商人">
         <div class="catalog-selects">
           <select id="hero" aria-label="英雄">${options({ '': '全部英雄', ...heroes })}</select>
           <select id="item-type" aria-label="物品类型">${options({ '': '全部类型', ...itemTypes })}</select>
@@ -7002,7 +7058,7 @@ function catalog(index, toBag = false) {
       ${btn.disabled ? '<p class="danger">摆盘剩余格数不足</p>' : ''}`;
   }
   function filter() {
-    const query = $('search').value.trim().toLowerCase();
+    const words = searchText($('search').value.trim()).split(/\s+/).filter(Boolean);
     const tier = $('pick-tier').value;
     const effect = $('effect-filters').querySelector('[aria-pressed="true"]')?.dataset.effect;
     const type = $('item-type').value;
@@ -7012,11 +7068,9 @@ function catalog(index, toBag = false) {
       .filter((x) => {
         if ((size && x.size !== size) || (hero && x.hero !== hero) || (type && !x.tags.includes(type)))
           return false;
-        if (query && !`${x.name} ${x.en} ${x.id} ${x.merchants.join(' ')}`.toLowerCase().includes(query))
-          return false;
         const v = x.levels[tier || Object.keys(x.levels)[0]];
         return (
-          v &&
+          v && matchesItem(x, words, tier) &&
           (!effect ||
             (effect === 'multicast' ? v.multi > 1 : v[effect] > 0) ||
             v.effects.some((row) => row[3].split(',').includes(effect)))
@@ -7397,20 +7451,8 @@ $('add').onclick = () => {
   };
 };
 $('clear').onclick = () => change([], false, []);
-$('undo').onclick = () => {
-  if (undo) {
-    board = undo.board;
-    bag = undo.bag;
-    snapshot = undo.snapshot;
-    selectedBag = -1;
-    demo = undo.demo;
-    comparingDay = undo.comparingDay;
-    Object.assign(cfg, undo.cfg);
-    undo = null;
-    refresh();
-    remember();
-  }
-};
+$('undo').onclick = () => stepEdit(past, future);
+$('redo').onclick = () => stepEdit(future, past);
 function loadExample(id) {
   const replay = replays.get(id);
   if (replay) {
@@ -7423,12 +7465,15 @@ $('examples').onchange = (e) => {
 };
 $('exit-replay').onclick = () => change(board);
 $('duration').onchange = () => {
+  keepUndo();
   cfg.seconds = +limited($('duration').value, 1, 120, 0.05).toFixed(2);
   refresh();
   remember();
 };
 for (const b of $('time').children)
   b.onclick = () => {
+    if (cfg.seconds === +b.dataset.time) return;
+    keepUndo();
     cfg.seconds = +b.dataset.time;
     refresh();
     remember();
@@ -7440,6 +7485,7 @@ for (const b of $('chart-type').children)
   };
 $('defense-link').onclick = () => document.querySelector('[data-chart="defense"]').click();
 $('reset-incoming').onclick = () => {
+  keepUndo();
   cfg.incoming = cfg.burnPerSec = cfg.poisonPerSec = 0;
   refresh();
   remember();
@@ -7452,6 +7498,7 @@ for (const b of document.querySelectorAll('[data-tab]')) {
 }
 for (const key of numericFields)
   $(key).onchange = (e) => {
+    keepUndo();
     cfg[key] =
       key === 'startHp' && e.target.value === ''
         ? null
@@ -7460,6 +7507,7 @@ for (const key of numericFields)
     remember();
   };
 $('critMode').onchange = (e) => {
+  keepUndo();
   cfg.mode = e.target.value;
   refresh();
   remember();
@@ -7471,6 +7519,79 @@ function download(blob, name) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+function readLineupFile(data) {
+  if (data?.format !== 'bazaar-lineup' || data.version !== 1) throw Error('请选择本计算器导出的阵容 JSON 文件。');
+  function cards(source, reserve) {
+    if (!Array.isArray(source?.pieces) || source.pieces.length > (reserve ? 500 : 10))
+      throw Error('摆盘最多 10 格，背包最多导入 500 件。');
+    const list = unpackCards(source, byId, fields, reserve);
+    // Reject edits or enchantments that the lenient local-storage reader would silently drop.
+    const packed = packCards(list);
+    if (JSON.stringify(source.pieces) !== JSON.stringify(packed.pieces) ||
+        JSON.stringify(source.sizes) !== JSON.stringify(packed.sizes)) throw Error('请核对物品、品级、尺寸和附魔。');
+    return list;
+  }
+  function lineup(source, settings) {
+    const board = cards(source, false);
+    const bag = cards(source.bag, true);
+    if (!Array.isArray(settings.skills) || settings.skills.length > skillIndex.size ||
+        !Array.isArray(settings.inactive)) throw Error('技能列表不完整。');
+    const active = savedSkills(settings, board);
+    if (JSON.stringify(active.skills) !== JSON.stringify(settings.skills) ||
+        active.inactive.length !== settings.inactive.length) throw Error('技能、品级或闪亮目标无效。');
+    return { board, bag, demo: savedDemo(source, board), comparingDay: false, ...active };
+  }
+  const settings = data.cfg;
+  if (!['avg', 'seeded', 'none'].includes(settings?.mode) || !Number.isFinite(settings.seconds) ||
+      settings.seconds < 1 || settings.seconds > 120) throw Error('战斗时长或暴击方式无效。');
+  const next = lineup(data, settings);
+  const params = { mode: settings.mode, seconds: settings.seconds, skills: next.skills, inactive: next.inactive };
+  for (const key of numericFields) {
+    const value = settings[key];
+    const max = key === 'startHp' ? settings.maxHp : +$(key).max;
+    if (!(key === 'startHp' && value === null) &&
+        (!Number.isFinite(value) || value < +$(key).min || value > max)) throw Error('开局面板数值超出范围。');
+    params[key] = value;
+  }
+  return { ...next, cfg: params, snapshot: data.snapshot ? lineup(data.snapshot, data.snapshot) : null };
+}
+$('lineup-files').onclick = () => {
+  show('阵容文件',
+    `<p class="intro">上阵 ${used(board.filter(p => !p.item.gap))} 格 · 背包 ${bag.length} 件 · 技能 ${cfg.skills.length} 个${snapshot ? ' · 含快照' : ''}</p>
+    <p>导出物品、技能、背包、快照和战斗设置。文件不含卡图、局号或战绩。导入会替换当前摆盘，可以撤销。</p>
+    ${dayBoard ? '<p class="muted">逐日试摆按普通阵容保存，不带实战校准和回放时间线。</p>' : ''}
+    <p class="danger" id="file-error" role="alert"></p><input type="file" id="lineup-input" accept=".json,application/json" hidden>`,
+    '<button id="load-lineup">导入 JSON</button><button class="primary" id="save-lineup">导出 JSON</button>');
+  $('save-lineup').onclick = () => {
+    const data = { format: 'bazaar-lineup', version: 1, ...packedLineup() };
+    try {
+      readLineupFile(data);
+      download(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}), '大巴扎阵容.json');
+      $('modal').close();
+    } catch {
+      $('file-error').textContent = '此摆盘含有无法完整还原的物品或设置，请检查图鉴外物品及背包数量。';
+    }
+  };
+  $('load-lineup').onclick = () => $('lineup-input').click();
+  $('lineup-input').onchange = async event => {
+    const input = event.target, file = input.files[0];
+    if (!file) return;
+    const error = $('file-error');
+    try {
+      if (file.size > 1024 * 1024) throw Error('阵容文件不能超过 1 MB。');
+      const next = readLineupFile(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
+      if (!input.isConnected || !$('modal').open) return;
+      keepUndo();
+      restoreEdit(next);
+      $('modal').close();
+      notify('已导入阵容，可撤销恢复上一盘');
+    } catch (e) {
+      error.textContent = e instanceof SyntaxError || e instanceof TypeError ? '文件格式无效，请选择完整的阵容 JSON。' : e.message;
+    } finally {
+      input.value = '';
+    }
+  };
+};
 $('csv').onclick = () => {
   const rows = result.points.map((q, i) =>
     [

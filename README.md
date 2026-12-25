@@ -21,6 +21,14 @@
 
 安装器读取 `%LOCALAPPDATA%\BazaarPlusPlusInstaller\card-catalog\index.json` 和对应的 WebP 文件。缓存缺失时仍可安装，首次使用无图版时只能手动试摆。个别文件缺失时优先保留上次生成的图片。图片生成后内嵌在本机 HTML 中，断网也能用。
 
+## 保存和对比阵容
+
+在物品图鉴输入 `杜利 射线 武器`，可以同时按英雄、类型和效果筛选。也可以输入商人、物品名、英文名或占格数，例如 `安德 1格`。技能搜索同样支持组合关键词，例如 `杜利 护盾`。
+
+点击摆盘下方的「阵容文件」，即可导出或导入 JSON。文件保存上阵物品、顺序、尺寸、附魔、背包、技能启用状态、快照和战斗设置，不包含卡图、局号和实战时间线。导入会替换当前摆盘，文件损坏时保留原阵容。逐日试摆导出后按普通阵容模拟。
+
+当前页面可连续撤销 30 步。使用 `Ctrl+Z` 撤销，`Ctrl+Y` 或 `Ctrl+Shift+Z` 重做。在输入框里编辑文字时保留浏览器原有快捷键。刷新页面会清空撤销记录。
+
 ## 复盘第一局
 
 先用 BazaarPlusPlus 记录一局完整结算，再告诉 Codex「用 $bazaar-run-analysis 更新战绩」。生成的首页在 `%USERPROFILE%\巴扎精通录\大巴扎分析.html`。如果没有找到游戏，把包含 `TheBazaar.exe` 的文件夹路径写入 `%USERPROFILE%\巴扎精通录\游戏目录.txt`，再更新一次。
@@ -54,6 +62,14 @@ $python = "$HOME\巴扎精通录\.venv\Scripts\python.exe"
 & $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\tests\coach
 & $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\archive\tests -p test_sync_history.py
 node --test .\BazaarCalc\tests\skills.test.mjs
+```
+
+以下测试用安装时下载的无头 Chromium 在断网环境中打开本地页面，使用虚构战绩和示例阵容。
+
+```powershell
+& $python -X utf8 -B -m unittest discover -s .\BazaarCalc\tests
+& $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\tests -p test_offline_dashboard.py
+& $python -X utf8 -B -m unittest discover -s .\bazaar-run-analysis\archive\tests -p test_archive_picker.py
 ```
 
 这是非官方玩家工具。计算器中的游戏数据来自游戏缓存和 BazaarPlusPlus。卡图和技能图标由 Bazaar++ 从用户本机的游戏文件生成，游戏内容归 Tempo 所有。

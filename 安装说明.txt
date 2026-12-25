@@ -13,6 +13,8 @@
 
 在 Bazaar++ 的「游戏资产」中点「重新生成」，完成后双击 %USERPROFILE%\巴扎精通录\BazaarCalc\更新卡图.cmd，重新打开安装目录里的计算器即可。图片来自 %LOCALAPPDATA%\BazaarPlusPlusInstaller\card-catalog，更新时不联网。缺图时保留已有图片，不影响手动试摆。
 
+首次更新会记录图片来源，之后只处理发生变化的图片。缺图或找不到战绩时，双击同目录的「环境自检.cmd」，查看游戏目录、战绩库、游戏缓存和图片数量。自检不会抓取战绩或登录官网。
+
 第一次查战绩
 
 在新电脑上运行《大巴扎》和 BazaarPlusPlus，确认已记录一局完整结算。然后在 Codex 中输入「用 $bazaar-run-analysis 更新战绩」。更新后打开 %USERPROFILE%\巴扎精通录\大巴扎分析.html。

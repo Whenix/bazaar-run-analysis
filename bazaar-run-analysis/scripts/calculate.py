@@ -16,7 +16,7 @@ def main():
     src = parser.add_mutually_exclusive_group(required=True)
     src.add_argument("--image", type=Path)
     src.add_argument(
-        "--board", type=Path, help="JSON list of [item ID, tier, overrides]"
+        "--board", type=Path, help="计算器导出的阵容 JSON，或 [物品编号, 品级, 面板] 列表"
     )
     parser.add_argument(
         "--area", default="auto", choices=("auto", "end", "player", "opponent", "crop")
@@ -43,6 +43,28 @@ def main():
     parser.add_argument("--defense-png", type=Path)
     parser.add_argument("--csv", type=Path)
     args = parser.parse_args()
+    lineup = None
+    if args.board:
+        try:
+            raw = args.board.read_bytes()
+            pieces = json.loads(raw.decode("utf-8-sig"))
+        except (OSError, ValueError) as error:
+            parser.error(f"无法读取摆盘 JSON。{error}")
+        if isinstance(pieces, dict) and "format" in pieces:
+            if pieces["format"] != "bazaar-lineup" or pieces.get("version") != 1:
+                parser.error("无法识别阵容文件版本。")
+            if len(raw) > 1024 * 1024 or not isinstance(pieces.get("cfg"), dict):
+                parser.error("阵容文件过大或缺少战斗设置。")
+            lineup = pieces
+            # Explicit command-line options override the exported panel.
+            keys = ("seconds", "hp", "shield", "max_hp", "start_hp", "start_shield",
+                    "start_regen", "incoming", "burn_per_sec", "poison_per_sec")
+            for key in keys:
+                first, *tail = key.split("_")
+                value = lineup["cfg"].get(first + "".join(word.title() for word in tail))
+                if type(value) in (int, float):
+                    parser.set_defaults(**{key: value})
+            args = parser.parse_args()
     if not 1 <= args.seconds <= 120:
         parser.error("模拟时长为 1 至 120 秒的整数")
     if not 1 <= args.hp <= 100000000 or not 0 <= args.shield <= 100000000:
@@ -79,6 +101,7 @@ def main():
         )
         report = {"settings": cfg}
         selected = []
+        sizes = None
         if args.image:
             if page.is_disabled("#upload"):
                 parser.error("缺少识图数据。请在 Bazaar++ 重新生成游戏资产，再运行计算器目录中的「更新卡图.cmd」。")
@@ -99,13 +122,23 @@ def main():
             page.click("#use-scan")
             imported = json.loads(page.evaluate("k=>localStorage.getItem(k)", KEY))
             pieces = imported["pieces"]
+            sizes = imported.get("sizes")
             selected = imported["cfg"]["skills"]
             report["recognized_skills"] = selected
-        else:
-            pieces = json.loads(args.board.read_text(encoding="utf-8-sig"))
-            if isinstance(pieces, dict):
-                selected = pieces.get("skills", [])
-                pieces = pieces.get("pieces")
+        elif lineup is not None:
+            page.click("#lineup-files")
+            page.set_input_files("#lineup-input", dict(name="lineup.json", mimeType="application/json", buffer=raw))
+            page.wait_for_function("!document.querySelector('#modal').open || document.querySelector('#file-error').textContent")
+            if page.is_visible("#modal"):
+                parser.error(page.inner_text("#file-error"))
+            imported = json.loads(page.evaluate("k=>localStorage.getItem(k)", KEY))
+            pieces, sizes = imported["pieces"], imported["sizes"]
+            cfg["mode"] = imported["cfg"]["mode"]
+            selected = [row for row in imported["cfg"]["skills"] if row[0] not in imported["cfg"]["inactive"]]
+        elif isinstance(pieces, dict):
+            selected = pieces.get("skills", [])
+            sizes = pieces.get("sizes")
+            pieces = pieces.get("pieces")
         if not isinstance(pieces, list) or not 1 <= len(pieces) <= 10:
             parser.error("摆盘 JSON 应为 1 到 10 件物品的列表")
         if args.skills:
@@ -127,6 +160,8 @@ def main():
             parser.error("技能列表格式错误，请核对编号、品级与闪亮目标")
         cfg["skills"] = selected
         state = dict(pieces=pieces, cfg=cfg, demo=False)
+        if sizes is not None:
+            state["sizes"] = report["sizes"] = sizes
         page.evaluate(
             "([k,v])=>localStorage.setItem(k,JSON.stringify(v))", [KEY, state]
         )
